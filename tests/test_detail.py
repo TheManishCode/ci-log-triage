@@ -80,3 +80,17 @@ def test_the_last_line_carries_the_lines_above_it():
 
 def test_there_is_no_last_line_when_the_log_has_no_marker():
     assert last_line_before_marker(["2026-12-31T02:56:04.0000000Z all good"]) is None
+
+
+def test_the_last_line_before_an_exit_is_not_taken_from_the_step_above():
+    """A step that opens and fails at once printed nothing of its own, and reaching back into the step that finished
+    before it answers with a different step's output."""
+    log = [
+        "##[group]Run ruff\n",
+        "vulnerable: something in the lint step\n",
+        "##[endgroup]\n",
+        "##[group]Run pytest\n",
+        "##[error]Process completed with exit code 1.\n",
+        "##[endgroup]\n",
+    ]
+    assert last_line_before_marker(log) is None
