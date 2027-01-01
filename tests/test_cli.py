@@ -197,3 +197,14 @@ def test_a_caller_can_ask_for_one_step_only(tmp_path, capsys):
     out = capsys.readouterr().out
     assert "unused import" in out
     assert "tests/test_a.py" not in out
+
+
+def test_the_command_can_say_which_version_it_is(capsys):
+    """A tool that a pipeline pins has to be able to say what is installed."""
+    from cilog import __version__
+
+    try:
+        main(["--version"])
+    except SystemExit as exit_code:
+        assert exit_code.code == 0
+    assert __version__ in capsys.readouterr().out
