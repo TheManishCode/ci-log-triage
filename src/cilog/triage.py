@@ -41,12 +41,15 @@ def failures(lines: Iterable[str], *, context: int = 3) -> list[Failure]:
     for number, raw in enumerate(lines, start=1):
         text = clean(raw.rstrip("\n"))
         if text.startswith(GROUP_MARKER):
-            # Every step of the job opens a group, so the open group is the step the failure came from.
+            # Every step of the job opens a group, so the open group is the step the failure came from. The lines the
+            # step above printed are a different conversation, so they are not context for a failure below them.
             step = text[len(GROUP_MARKER) :].strip()
+            recent = []
             continue
         if text.startswith(GROUP_END):
             # A failure after the step closed came from the job, not from the step that just finished.
             step = ""
+            recent = []
             continue
         if text.startswith(ERROR_MARKER):
             message = text[len(ERROR_MARKER) :].strip()
