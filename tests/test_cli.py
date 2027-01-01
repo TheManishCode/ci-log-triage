@@ -188,3 +188,12 @@ def test_json_output_counts_the_failures_per_step(tmp_path, capsys):
     assert main([str(_write(tmp_path, TWO_STEPS)), "--json"]) == 0
     document = json.loads(capsys.readouterr().out)
     assert document["steps"] == {"Run pytest": 2, "Run lint": 1}
+
+
+def test_a_caller_can_ask_for_one_step_only(tmp_path, capsys):
+    """A job with a lint failure and a test failure is two conversations; a caller looking at one wants the other out of
+    the report."""
+    assert main([str(_write(tmp_path, TWO_STEPS)), "--step", "Run lint"]) == 0
+    out = capsys.readouterr().out
+    assert "unused import" in out
+    assert "tests/test_a.py" not in out
