@@ -489,3 +489,18 @@ def test_a_log_from_gh_run_view_is_read_like_any_other(tmp_path, capsys):
     out = capsys.readouterr().out
     assert "the real reason" in out
     assert "no failures in the log" not in out
+
+
+def test_every_json_answer_has_the_same_keys(tmp_path, capsys):
+    """A caller writes one parser; a document that gains or loses a key depending on which path answered breaks it
+    silently, and the passed-step path used to answer prose instead of JSON at all."""
+    path = tmp_path / "job.log"
+    path.write_text(STEPPED_LOG, encoding="utf-8")
+    assert main([str(path), "--json"]) == 0
+    full = set(json.loads(capsys.readouterr().out))
+    assert main([str(path), "--step", "Run pytest", "--json"]) == 0
+    narrowed = set(json.loads(capsys.readouterr().out))
+    path.write_text(QUIET_STEP_LOG, encoding="utf-8")
+    assert main([str(path), "--step", "Run lint", "--json"]) == 0
+    empty = set(json.loads(capsys.readouterr().out))
+    assert full == narrowed == empty
