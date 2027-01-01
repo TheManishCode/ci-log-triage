@@ -8,6 +8,18 @@ version = "0.1.0"
 description = "Read a CI job log and say what actually failed, with the first error and its context, and the signatures that repeat."
 requires-python = ">=3.10"
 license = { text = "MIT" }
+readme = "README.md"
+authors = [{ name = "Manish P", email = "manishp72004@gmail.com" }]
+keywords = ["ci", "logs", "github-actions", "triage"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Software Development :: Quality Assurance",
+]
+
+[project.urls]
+Homepage = "https://github.com/TheManishCode/ci-log-triage"
 
 [project.scripts]
 ci-log-triage = "cilog.__main__:main"
