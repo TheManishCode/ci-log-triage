@@ -67,3 +67,13 @@ def test_json_output_carries_the_unmarked_reason_too(tmp_path, capsys):
     assert main([str(_write(tmp_path, UNMARKED)), "--json"]) == 0
     document = json.loads(capsys.readouterr().out)
     assert document["detail"]["message"] == "Error: /runs/new step 1"
+
+
+def test_the_report_says_which_step_failed(tmp_path, capsys):
+    log = (
+        "2026-12-31T02:56:03.0000000Z ##[group]Run pytest\n"
+        "2026-12-31T02:56:04.0000000Z tests/test_cli.py:257: AssertionError\n"
+        "2026-12-31T02:56:05.0000000Z ##[error]the a11y check failed\n"
+    )
+    assert main([str(_write(tmp_path, log))]) == 0
+    assert "in step 'Run pytest'" in capsys.readouterr().out
