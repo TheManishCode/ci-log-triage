@@ -48,3 +48,22 @@ def test_json_output_is_one_document(tmp_path, capsys):
 def test_a_log_that_cannot_be_read_is_an_input_error(tmp_path, capsys):
     assert main([str(tmp_path / "missing.log")]) == 2
     assert "cannot read" in capsys.readouterr().err
+
+
+UNMARKED = """2026-12-31T02:56:04.0000000Z   \u2718   2 [desktop] \u203a e2e/a11y.spec.ts:19:1 \u203a signed-in screens
+2026-12-31T02:56:04.1000000Z     Error: /runs/new step 1
+2026-12-31T02:56:05.2000000Z ##[error]Process completed with exit code 2.
+"""
+
+
+def test_the_report_names_the_reason_a_log_did_not_mark(tmp_path, capsys):
+    assert main([str(_write(tmp_path, UNMARKED))]) == 0
+    out = capsys.readouterr().out
+    assert "Error: /runs/new step 1" in out
+    assert "e2e/a11y.spec.ts:19:1" in out
+
+
+def test_json_output_carries_the_unmarked_reason_too(tmp_path, capsys):
+    assert main([str(_write(tmp_path, UNMARKED)), "--json"]) == 0
+    document = json.loads(capsys.readouterr().out)
+    assert document["detail"]["message"] == "Error: /runs/new step 1"
