@@ -58,7 +58,8 @@ to the failures that came from one step, exiting `2` when that step failed nothi
 ## Exit status
 
 `0` when the log was read, whatever it found: this tool answers a question, it does not fail a build. `2` when the log
-cannot be read or the arguments are wrong. `--fail-on-error` changes the first of those to `1` when the log carries a
+cannot be read or the arguments are wrong, and `2` also for a log with nothing in it: an empty log means the fetch
+failed, and reporting no failures for it would be a false all-clear. `--fail-on-error` changes the first of those to `1` when the log carries a
 failure, for a script that wants a status it can branch on.
 
 ## Output
