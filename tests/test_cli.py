@@ -341,3 +341,13 @@ def test_a_step_that_passed_is_an_answer_not_an_input_error(tmp_path, capsys):
     path.write_text(STEPPED_LOG, encoding="utf-8")
     assert main([str(path), "--step", "Run ruff"]) == 0
     assert "carries no failure" in capsys.readouterr().out
+
+
+def test_a_step_name_that_matches_nothing_names_the_steps_that_exist(tmp_path, capsys):
+    """The caller typed part of a step name; being told only that it matched nothing left them to find the exact
+    spelling in the log themselves."""
+    path = tmp_path / "job.log"
+    path.write_text(STEPPED_LOG, encoding="utf-8")
+    assert main([str(path), "--step", "pytest"]) == 2
+    err = capsys.readouterr().err
+    assert "Run pytest" in err
