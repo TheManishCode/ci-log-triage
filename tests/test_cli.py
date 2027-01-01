@@ -253,3 +253,14 @@ def test_a_compressed_log_is_read(tmp_path, capsys):
     path.write_bytes(gzip.compress(b"2026-12-31T02:56:05.0000000Z ##[error]the real reason\n"))
     assert main([str(path)]) == 0
     assert "the real reason" in capsys.readouterr().out
+
+
+def test_json_output_says_what_produced_it(tmp_path, capsys):
+    """A JSON document outlives the run that wrote it; without the tool and its version in it, nobody can say which
+    version's reading of a log they are looking at."""
+    from cilog import __version__
+
+    assert main([str(_write(tmp_path, MANY)), "--json"]) == 0
+    document = json.loads(capsys.readouterr().out)
+    assert document["tool"] == "ci-log-triage"
+    assert document["version"] == __version__
