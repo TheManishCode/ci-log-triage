@@ -77,3 +77,14 @@ def test_the_report_says_which_step_failed(tmp_path, capsys):
     )
     assert main([str(_write(tmp_path, log))]) == 0
     assert "in step 'Run pytest'" in capsys.readouterr().out
+
+
+def test_a_log_can_arrive_on_stdin(monkeypatch, capsys):
+    """A job log is usually piped in from the command that fetched it, and writing it to a file first is a step nobody
+    wants."""
+    import io
+    import sys
+
+    monkeypatch.setattr(sys, "stdin", io.StringIO("2026-12-31T02:56:05.0000000Z ##[error]the real reason\n"))
+    assert main(["-"]) == 0
+    assert "the real reason" in capsys.readouterr().out
