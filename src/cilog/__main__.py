@@ -134,6 +134,8 @@ def main(argv: list[str] | None = None) -> int:
         print(
             json.dumps(
                 {
+                    "tool": "ci-log-triage",
+                    "version": __version__,
                     "failures": [
                         {
                             "line": failure.line_number,
