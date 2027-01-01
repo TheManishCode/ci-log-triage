@@ -52,6 +52,7 @@ def failures(lines: Iterable[str], *, context: int = 3) -> list[Failure]:
             message = text[len(ERROR_MARKER) :].strip()
             found.append(Failure(number, message, tuple(recent[-context:] if context > 0 else ()), step))
             continue
-        if text.strip():
+        if text.strip() and not text.startswith("##["):
+            # A marker is the log's own bookkeeping, not the output that explains a failure.
             recent.append(text)
     return found
