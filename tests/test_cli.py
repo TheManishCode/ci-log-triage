@@ -242,3 +242,14 @@ def test_a_markdown_report_can_be_pasted_into_a_pull_request(tmp_path, capsys):
     assert out.startswith("## CI triage")
     assert "**Run pytest** (2)" in out or "Run pytest (2)" in out
     assert "```" in out  # the context is quoted as code, so indentation survives
+
+
+def test_a_compressed_log_is_read(tmp_path, capsys):
+    """A log kept for later is usually kept compressed, and asking a reader to gunzip it first is a step this tool can
+    take itself."""
+    import gzip
+
+    path = tmp_path / "job.log.gz"
+    path.write_bytes(gzip.compress(b"2026-12-31T02:56:05.0000000Z ##[error]the real reason\n"))
+    assert main([str(path)]) == 0
+    assert "the real reason" in capsys.readouterr().out
