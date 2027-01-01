@@ -314,3 +314,21 @@ def test_the_json_says_the_log_may_be_truncated(tmp_path, capsys):
     path.write_text("2026-12-31T02:56:04.0000000Z tests/test_cli.py:257: AssertionError\n", encoding="utf-8")
     assert main([str(path), "--json"]) == 0
     assert json.loads(capsys.readouterr().out)["truncated"] is True
+
+
+STEPPED_LOG = """2026-12-31T02:56:03.8180663Z ##[group]Run ruff
+2026-12-31T02:56:03.9000000Z Error: the lint step never found its config
+2026-12-31T02:56:04.0000000Z ##[endgroup]
+2026-12-31T02:56:04.5000000Z ##[group]Run pytest
+2026-12-31T02:56:05.0000000Z ##[error]Process completed with exit code 1.
+2026-12-31T02:56:06.0000000Z ##[endgroup]
+"""
+
+
+def test_a_step_filter_keeps_the_reason_inside_that_step(tmp_path, capsys):
+    """The failures were filtered to one step while the unmarked reason came from the whole log, so a reader asking
+    about the test step was handed the lint step's error."""
+    path = tmp_path / "job.log"
+    path.write_text(STEPPED_LOG, encoding="utf-8")
+    assert main([str(path), "--step", "Run pytest", "--json"]) == 0
+    assert json.loads(capsys.readouterr().out)["detail"] is None
