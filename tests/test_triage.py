@@ -1,6 +1,6 @@
 """What failed, and the lines that line needs to be read."""
 
-from cilog.triage import failures
+from cilog.triage import failures, step_lines, step_names
 
 LOG = [
     "2026-12-31T02:56:03.8180663Z ##[group]Run pytest",
@@ -78,3 +78,33 @@ def test_a_context_line_is_not_another_marker():
     ]
     (failure,) = failures(log)
     assert failure.context == ("the build started",)
+
+
+def test_step_lines_keeps_both_runs_of_a_step_that_opens_twice():
+    """A job can run the same step twice, and the reader asking about that step wants both runs, not the last one."""
+    log = [
+        "##[group]Run pytest\n",
+        "Error: first run failed\n",
+        "##[endgroup]\n",
+        "##[group]Run ruff\n",
+        "all files formatted\n",
+        "##[endgroup]\n",
+        "##[group]Run pytest\n",
+        "Error: second run failed\n",
+        "##[endgroup]\n",
+    ]
+    assert [line.strip() for line in step_lines(log, "Run pytest")] == [
+        "Error: first run failed",
+        "Error: second run failed",
+    ]
+
+
+def test_step_lines_stops_at_the_end_of_the_step():
+    """A line after the group closed belongs to the job, not to the step, and attributing it would blame the wrong one."""
+    log = ["##[group]Run pytest\n", "Error: in the step\n", "##[endgroup]\n", "Error: after the step\n"]
+    assert [line.strip() for line in step_lines(log, "Run pytest")] == ["Error: in the step"]
+
+
+def test_step_names_lists_each_step_once_in_order():
+    log = ["##[group]Run pytest\n", "##[endgroup]\n", "##[group]Run ruff\n", "##[endgroup]\n", "##[group]Run pytest\n"]
+    assert step_names(log) == ["Run pytest", "Run ruff"]
