@@ -1,0 +1,45 @@
+"""Finding the failures in a log, and the lines each one needs to be read.
+
+GitHub marks a failed step with `##[error]`, and then marks the step's exit with one more: the second says nothing a
+reader did not already know from the first, so it is kept but marked as carrying no detail.
+"""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Iterable
+from dataclasses import dataclass
+
+from cilog.parse import clean
+
+ERROR_MARKER = "##[error]"
+_GENERIC = re.compile(r"^Process completed with exit code \d+\.$")
+
+
+@dataclass(frozen=True)
+class Failure:
+    """One marked failure, with the lines just before it."""
+
+    line_number: int
+    message: str
+    context: tuple[str, ...]
+
+    @property
+    def generic(self) -> bool:
+        """True when the message only reports the exit code, which the reader already knows."""
+        return _GENERIC.match(self.message) is not None
+
+
+def failures(lines: Iterable[str], *, context: int = 3) -> list[Failure]:
+    """Every failure in the log, in the order the log gave them."""
+    found: list[Failure] = []
+    recent: list[str] = []
+    for number, raw in enumerate(lines, start=1):
+        text = clean(raw.rstrip("\n"))
+        if text.startswith(ERROR_MARKER):
+            message = text[len(ERROR_MARKER) :].strip()
+            found.append(Failure(number, message, tuple(recent[-context:] if context > 0 else ())))
+            continue
+        if text.strip():
+            recent.append(text)
+    return found
