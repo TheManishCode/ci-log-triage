@@ -163,7 +163,7 @@ def main(argv: list[str] | None = None) -> int:
             if raw[:2] == b"\x1f\x8b":
                 try:
                     raw = gzip.decompress(raw)
-                except OSError as error:
+                except (OSError, EOFError) as error:
                     print(f"ci-log-triage: cannot decompress stdin: {error}", file=sys.stderr)
                     return 2
             text = raw.decode("utf-8", errors="replace")
@@ -177,7 +177,9 @@ def main(argv: list[str] | None = None) -> int:
             # A log kept for later is usually kept compressed; reading it here is a step this tool can take itself.
             try:
                 raw = gzip.decompress(raw)
-            except OSError as error:
+            except (OSError, EOFError) as error:
+                # A download that stopped early ends the stream without its marker, which is EOFError rather than
+                # OSError: both mean the same thing to the reader.
                 print(f"ci-log-triage: cannot decompress {args.log}: {error}", file=sys.stderr)
                 return 2
         text = raw.decode("utf-8", errors="replace")
