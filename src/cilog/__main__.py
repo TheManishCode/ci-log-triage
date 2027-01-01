@@ -7,6 +7,7 @@ answers a question, it does not fail a build. `2` means the input could not be r
 from __future__ import annotations
 
 import argparse
+import gzip
 import json
 import sys
 from collections import Counter
@@ -97,10 +98,18 @@ def main(argv: list[str] | None = None) -> int:
         text = sys.stdin.read()
     else:
         try:
-            text = args.log.read_text(encoding="utf-8", errors="replace")
+            raw = args.log.read_bytes()
         except OSError as error:
             print(f"ci-log-triage: cannot read {args.log}: {error.strerror or error}", file=sys.stderr)
             return 2
+        if raw[:2] == b"\x1f\x8b":
+            # A log kept for later is usually kept compressed; reading it here is a step this tool can take itself.
+            try:
+                raw = gzip.decompress(raw)
+            except OSError as error:
+                print(f"ci-log-triage: cannot decompress {args.log}: {error}", file=sys.stderr)
+                return 2
+        text = raw.decode("utf-8", errors="replace")
 
     if not text.strip():
         # An empty log means the fetch failed, not that the job passed: reporting no failures would be a false all-clear.

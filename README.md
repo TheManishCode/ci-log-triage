@@ -51,6 +51,10 @@ repeated:
 gh run view --log-failed 12345 | ci-log-triage -
 ```
 
+A log kept for later is usually kept compressed: `ci-log-triage job.log.gz` reads it, and so does a gzip on stdin.
+
+`--markdown` writes the same report as a Markdown document, for pasting into a pull request.
+
 `--max N` bounds how many failures are listed (default 3), `--context N` how many lines before the first one
 (default 3), `--signatures N` how many repeated signatures are printed (default 5), and `--step NAME` narrows the report
 to the failures that came from one step, exiting `2` when that step failed nothing.
