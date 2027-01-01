@@ -149,7 +149,14 @@ def main(argv: list[str] | None = None) -> int:
             if not any(step == args.step for step in names):
                 # A caller who typed part of a name is one hint away from the exact spelling; the log has it.
                 close = [name for name in names if args.step.lower() in name.lower()]
-                hint = f"; did you mean {close[0]!r}" if close else (f"; the steps are {names}" if names else "")
+                if close:
+                    hint = f"; did you mean {close[0]!r}"
+                elif names:
+                    # A real job opens dozens of groups, and listing them all buried the error it was meant to help with.
+                    shown = ", ".join(repr(name) for name in names[:5])
+                    hint = f"; it names {len(names)} steps, starting with {shown}"
+                else:
+                    hint = ""
                 print(f"ci-log-triage: no step named {args.step!r} in this log{hint}", file=sys.stderr)
                 return 2
             print(f"step {args.step!r} carries no failure")
