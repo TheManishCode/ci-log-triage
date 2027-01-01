@@ -55,3 +55,20 @@ def first_reason(lines: Iterable[str], *, context: int = 3) -> Detail | None:
         return None
     before = [row.strip() for row in rows[: hit - 1] if row.strip()]
     return Detail(hit, rows[hit - 1].strip(), tuple(before[-context:] if context > 0 else ()))
+
+
+def last_line_before_marker(lines: Iterable[str]) -> Detail | None:
+    """The last line the log printed before it marked its exit, when no pattern names the reason.
+
+    An audit gate says `vulnerable: ...`; nothing in that matches the patterns above, and telling the reader to look
+    upwards is worse than showing them the line the step stopped after.
+    """
+    rows = [clean(raw.rstrip("\n")) for raw in lines]
+    marker = next((number for number, row in enumerate(rows, start=1) if row.startswith(ERROR_MARKER)), None)
+    if marker is None:
+        return None
+    for number in range(marker - 1, 0, -1):
+        row = rows[number - 1].strip()
+        if row and not row.startswith("##["):
+            return Detail(number, row, ())
+    return None
