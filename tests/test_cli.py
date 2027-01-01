@@ -215,3 +215,12 @@ def test_an_empty_log_is_an_input_error_not_a_clean_run(tmp_path, capsys):
     all-clear, which is the worst answer this tool can give."""
     assert main([str(_write(tmp_path, ""))]) == 2
     assert "empty" in capsys.readouterr().err
+
+
+def test_a_clean_log_is_reported_as_clean(tmp_path, capsys):
+    """A log with nothing wrong in it was answered with the sentence about exit-code markers, which describes a failure
+    that happened, not a job that passed."""
+    assert main([str(_write(tmp_path, "2026-12-31T02:56:04.0000000Z 40 passed in 3.12s\n"))]) == 0
+    out = capsys.readouterr().out
+    assert "no failures" in out
+    assert "exit-code markers" not in out
