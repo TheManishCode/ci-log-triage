@@ -403,3 +403,23 @@ def test_fail_on_error_does_not_fail_on_a_step_that_passed(tmp_path, capsys):
     path = tmp_path / "job.log"
     path.write_text(STEPPED_LOG, encoding="utf-8")
     assert main([str(path), "--step", "Run ruff", "--fail-on-error"]) == 0
+
+
+QUIET_STEP_LOG = """2026-12-31T02:56:03.8180663Z ##[group]Run lint
+2026-12-31T02:56:03.9000000Z all files already formatted
+2026-12-31T02:56:04.0000000Z ##[endgroup]
+2026-12-31T02:56:04.5000000Z ##[group]Run pytest
+2026-12-31T02:56:05.0000000Z ##[error]the test failed
+2026-12-31T02:56:06.0000000Z ##[endgroup]
+"""
+
+
+def test_a_step_that_passed_still_answers_json_with_json(tmp_path, capsys):
+    """The step report was prose, so a caller parsing the JSON it asked for got a parse error on a step that simply
+    passed."""
+    path = tmp_path / "job.log"
+    path.write_text(QUIET_STEP_LOG, encoding="utf-8")
+    assert main([str(path), "--step", "Run lint", "--json"]) == 0
+    document = json.loads(capsys.readouterr().out)
+    assert document["failures"] == []
+    assert document["step"] == "Run lint"
