@@ -111,3 +111,18 @@ def test_max_bounds_how_many_failures_are_listed(tmp_path, capsys):
     assert main([str(_write(tmp_path, MANY)), "--max", "1"]) == 0
     out = capsys.readouterr().out
     assert "also:" not in out
+
+
+PYTEST_SUMMARY = """2026-12-31T02:56:04.0000000Z ##[group]Run pytest
+2026-12-31T02:56:04.1000000Z FAILED tests/test_a.py::test_one - AssertionError: assert 1 == 2
+2026-12-31T02:56:04.2000000Z FAILED tests/test_b.py::test_two - KeyError: 'x'
+2026-12-31T02:56:04.3000000Z 2 failed, 40 passed in 3.12s
+"""
+
+
+def test_a_log_that_stops_before_the_marker_still_names_the_failed_tests(tmp_path, capsys):
+    """A log can end at the test summary, before GitHub writes its marker, and the summary is the answer."""
+    assert main([str(_write(tmp_path, PYTEST_SUMMARY))]) == 0
+    out = capsys.readouterr().out
+    assert "2 failed" in out
+    assert "tests/test_a.py::test_one" in out
