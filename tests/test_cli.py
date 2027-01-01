@@ -351,3 +351,15 @@ def test_a_step_name_that_matches_nothing_names_the_steps_that_exist(tmp_path, c
     assert main([str(path), "--step", "pytest"]) == 2
     err = capsys.readouterr().err
     assert "Run pytest" in err
+
+
+def test_a_long_step_list_is_cut_short(tmp_path, capsys):
+    """A real job log opens dozens of groups, so listing them all buried the error it was meant to help with."""
+    path = tmp_path / "job.log"
+    rows = [f"##[group]Run step {number}\n##[endgroup]" for number in range(1, 9)]
+    path.write_text("\n".join(rows) + "\n", encoding="utf-8")
+    assert main([str(path), "--step", "nope"]) == 2
+    err = capsys.readouterr().err
+    assert "Run step 1" in err
+    assert "Run step 8" not in err
+    assert "8 steps" in err
