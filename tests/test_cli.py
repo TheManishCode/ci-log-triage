@@ -504,3 +504,13 @@ def test_every_json_answer_has_the_same_keys(tmp_path, capsys):
     assert main([str(path), "--step", "Run lint", "--json"]) == 0
     empty = set(json.loads(capsys.readouterr().out))
     assert full == narrowed == empty
+
+
+def test_a_log_with_no_marker_at_all_warns_it_may_be_truncated(tmp_path, capsys):
+    """A log that stops before the job finished carries no marker and no reason, and the report said "no failures in
+    the log" with no warning: a fetch that stopped early read as a passing job."""
+    path = tmp_path / "job.log"
+    path.write_text("2026-12-31T02:56:04.0000000Z collecting tests\n", encoding="utf-8")
+    assert main([str(path)]) == 0
+    out = capsys.readouterr().out
+    assert "may be truncated" in out
