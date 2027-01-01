@@ -6,8 +6,19 @@ step names stop being headings and the context lines lose their indentation. The
 
 from __future__ import annotations
 
+import re
+
 from cilog.detail import Detail
 from cilog.triage import Failure
+
+
+_BACKTICKS = re.compile(r"`+")
+
+
+def _fence(lines: list[str]) -> str:
+    """A fence longer than any run of backticks in the block, so a log that prints Markdown cannot close it early."""
+    longest = max((len(run) for line in lines for run in _BACKTICKS.findall(line)), default=0)
+    return "`" * max(3, longest + 1)
 
 
 def markdown(
@@ -35,17 +46,20 @@ def markdown(
         lines.append("")
         lines.append(f"**First failure** (line {first.line_number}): {first.message}")
         if first.context:
-            lines.extend(["", "```", *first.context, "```"])
+            fence = _fence(list(first.context))
+            lines.extend(["", fence, *first.context, fence])
     elif reason is not None:
         lines.append("")
         lines.append(f"**First reason** (line {reason.line_number}, not marked): {reason.message}")
         if reason.context:
-            lines.extend(["", "```", *reason.context, "```"])
+            fence = _fence(list(reason.context))
+            lines.extend(["", fence, *reason.context, fence])
     elif last_line is not None:
         lines.append("")
         lines.append(f"**Last line before the exit** (line {last_line.line_number}): {last_line.message}")
         if last_line.context:
-            lines.extend(["", "```", *last_line.context, "```"])
+            fence = _fence(list(last_line.context))
+            lines.extend(["", fence, *last_line.context, fence])
     rest = marked[1:max_failures]
     if rest:
         lines.append("")
