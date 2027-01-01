@@ -77,6 +77,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--context", type=int, default=3, help="how many lines before a failure to print (default 3)")
     parser.add_argument("--signatures", type=int, default=5, help="how many repeated signatures to print (default 5)")
     parser.add_argument("--max", type=int, default=3, help="how many failures to list (default 3)")
+    parser.add_argument("--step", help="only report the failures that came from this step")
     parser.add_argument("--json", action="store_true", help="write one JSON document instead of the report")
     parser.add_argument(
         "--fail-on-error",
@@ -96,6 +97,12 @@ def main(argv: list[str] | None = None) -> int:
             return 2
 
     found = failures(text.splitlines(), context=max(0, args.context))
+    if args.step:
+        # A job with a lint failure and a test failure is two conversations; a caller reading one wants the other gone.
+        found = [failure for failure in found if failure.step == args.step]
+        if not found:
+            print(f"ci-log-triage: no failure came from step {args.step!r}", file=sys.stderr)
+            return 2
     reason = first_reason(text.splitlines(), context=max(0, args.context))
     last_line = last_line_before_marker(text.splitlines(), context=max(0, args.context))
     tested = summary(text.splitlines())
