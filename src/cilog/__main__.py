@@ -151,6 +151,7 @@ def main(argv: list[str] | None = None) -> int:
     # Every failing step ends with the same exit-code marker, so counting it would put a line in the report that is
     # always there and never says anything.
     repeat = counts(failure.message for failure in found if not failure.generic)[: max(0, args.signatures)]
+    truncated = not any(clean(line).startswith(ERROR_MARKER) for line in text.splitlines())
 
     if args.json:
         print(
@@ -189,12 +190,12 @@ def main(argv: list[str] | None = None) -> int:
                     if tested is None
                     else {"failed": list(tested.failed), "totals": tested.totals},
                     "signatures": [[name, count] for name, count in repeat],
+                    "truncated": truncated,
                 },
                 indent=2,
             )
         )
         return 1 if args.fail_on_error and (found or reason is not None or tested is not None) else 0
-    truncated = not any(clean(line).startswith(ERROR_MARKER) for line in text.splitlines())
     if args.markdown:
         steps = Counter(failure.step for failure in found if failure.step and not failure.generic).most_common()
         print(markdown(found, repeat, steps, reason, tested, last_line, max(1, args.max), truncated))
