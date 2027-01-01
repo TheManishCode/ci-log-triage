@@ -1,0 +1,81 @@
+"""The command: read one log, print what failed.
+
+Exit status is the interface. `0` means the log was read and the report is on stdout, whatever it found: this tool
+answers a question, it does not fail a build. `2` means the input could not be read or the arguments were wrong.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+from cilog.signatures import counts
+from cilog.triage import Failure, failures
+
+__all__ = ["main"]
+
+
+def _report(found: list[Failure], repeat: list[tuple[str, int]]) -> str:
+    detail = [failure for failure in found if not failure.generic]
+    lines = [f"{len(found)} failure(s) in the log, {len(detail)} carrying a message"]
+    if detail:
+        first = detail[0]
+        lines.append("")
+        lines.append(f"first (line {first.line_number}): {first.message}")
+        lines.extend(f"    {line}" for line in first.context)
+    else:
+        lines.append("")
+        lines.append(
+            "no failure carries a message: the log holds only the exit-code markers, so the reason is above them"
+        )
+    if repeat:
+        lines.append("")
+        lines.append("repeated:")
+        lines.extend(f"    {count} x {name}" for name, count in repeat)
+    return "\n".join(lines)
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="ci-log-triage", description=__doc__)
+    parser.add_argument("log", type=Path, help="a saved job log, as GitHub serves it")
+    parser.add_argument("--context", type=int, default=3, help="how many lines before a failure to print (default 3)")
+    parser.add_argument("--signatures", type=int, default=5, help="how many repeated signatures to print (default 5)")
+    parser.add_argument("--json", action="store_true", help="write one JSON document instead of the report")
+    args = parser.parse_args(argv)
+
+    try:
+        text = args.log.read_text(encoding="utf-8", errors="replace")
+    except OSError as error:
+        print(f"ci-log-triage: cannot read {args.log}: {error.strerror or error}", file=sys.stderr)
+        return 2
+
+    found = failures(text.splitlines(), context=max(0, args.context))
+    repeat = counts(failure.message for failure in found)[: max(0, args.signatures)]
+
+    if args.json:
+        print(
+            json.dumps(
+                {
+                    "failures": [
+                        {
+                            "line": failure.line_number,
+                            "message": failure.message,
+                            "generic": failure.generic,
+                            "context": list(failure.context),
+                        }
+                        for failure in found
+                    ],
+                    "signatures": [[name, count] for name, count in repeat],
+                },
+                indent=2,
+            )
+        )
+        return 0
+    print(_report(found, repeat))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
