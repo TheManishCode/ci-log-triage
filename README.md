@@ -32,6 +32,8 @@ repeated:
 - When no marker carries a reason, the first line that reads as one is reported instead: `Error:`, `FAILED`, `fatal:`,
   `Traceback`, `AssertionError`. The first, not the last: later lines are usually consequences, or a note about where the
   report was written.
+- When nothing matches, the last line the log printed before it marked the exit is offered instead. An audit gate says
+  `vulnerable: npm:ws@8.23.2: ...`, which no pattern knows, and showing that line beats telling the reader to look upwards.
 - A signature keeps the words of a message and replaces what varies between instances - numbers and paths - so the
   count next to it is how many times the same problem happened.
 
