@@ -9,9 +9,12 @@ from __future__ import annotations
 import re
 
 _TIMESTAMP = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z ?")
+#: `gh run view --log-failed` puts the job and step in tab-separated columns before the timestamp, which then is not at
+#: the start of the line. Without this the marker is never found and a failed job reads as no failures.
+_GH_COLUMNS = re.compile(r"^(?:[^\t]*\t){1,2}(?=\d{4}-\d{2}-\d{2}T)")
 _ANSI = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
 
 
 def clean(line: str) -> str:
     """The line without its timestamp, its ANSI colour and the carriage return a Windows log leaves at the end."""
-    return _ANSI.sub("", _TIMESTAMP.sub("", line, count=1)).rstrip("\r")
+    return _ANSI.sub("", _TIMESTAMP.sub("", _GH_COLUMNS.sub("", line), count=1)).rstrip("\r")
