@@ -39,6 +39,14 @@ def first_reason(lines: Iterable[str], *, context: int = 3) -> Detail | None:
     if any(message and not Failure(0, message, ()).generic for message in marked):
         return None
     hit = next((number for number, row in enumerate(rows, start=1) if REASON.match(row.strip())), None)
+    if hit is not None and rows[hit - 1].strip().startswith("Traceback"):
+        # A traceback's header says that a traceback follows; the exception is the last unindented line after it.
+        for number in range(hit + 1, len(rows) + 1):
+            row = rows[number - 1]
+            if row.startswith("##["):
+                break
+            if row.strip() and not row.startswith((" ", "\t")):
+                hit = number
     if hit is None:
         hit = max((number for number, row in enumerate(rows, start=1) if MARK.match(row.strip())), default=None)
     if hit is None:
