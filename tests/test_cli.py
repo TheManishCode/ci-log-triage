@@ -156,3 +156,9 @@ def test_the_report_offers_the_line_before_the_exit_when_nothing_matches(tmp_pat
     out = capsys.readouterr().out
     assert "last line before the exit" in out
     assert "GHSA-25qv-j4h4-x525" in out
+
+
+def test_json_output_carries_the_line_before_the_exit(tmp_path, capsys):
+    assert main([str(_write(tmp_path, AUDIT)), "--json"]) == 0
+    document = json.loads(capsys.readouterr().out)
+    assert document["last_line"]["message"].startswith("vulnerable: npm:ws@8.23.2")

@@ -71,5 +71,12 @@ def test_the_last_line_before_the_exit_is_offered_when_nothing_else_matches():
     assert detail.line_number == 2
 
 
+def test_the_last_line_carries_the_lines_above_it():
+    """The line before the exit is a summary; the lines above it are what it summarises."""
+    detail = last_line_before_marker(AUDIT, context=1)
+    assert detail is not None
+    assert detail.context == ("Found 1 known vulnerability in 1 package",)
+
+
 def test_there_is_no_last_line_when_the_log_has_no_marker():
     assert last_line_before_marker(["2026-12-31T02:56:04.0000000Z all good"]) is None
