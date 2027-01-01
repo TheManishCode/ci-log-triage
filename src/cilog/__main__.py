@@ -30,6 +30,8 @@ def _report(
     last_line: Detail | None = None,
 ) -> str:
     marked = [failure for failure in found if not failure.generic]
+    if not found and reason is None and tested is None:
+        return "no failures in the log"
     lines = [f"{len(found)} failure(s) in the log, {len(marked)} carrying a message"]
     if marked:
         first = marked[0]
