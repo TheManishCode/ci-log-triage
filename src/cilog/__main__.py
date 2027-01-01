@@ -23,8 +23,9 @@ def _report(found: list[Failure], repeat: list[tuple[str, int]], reason: Detail 
     lines = [f"{len(found)} failure(s) in the log, {len(marked)} carrying a message"]
     if marked:
         first = marked[0]
+        where = f" in step {first.step!r}" if first.step else ""
         lines.append("")
-        lines.append(f"first (line {first.line_number}): {first.message}")
+        lines.append(f"first (line {first.line_number}){where}: {first.message}")
         lines.extend(f"    {line}" for line in first.context)
     elif reason is not None:
         lines.append("")
@@ -67,6 +68,7 @@ def main(argv: list[str] | None = None) -> int:
                     "failures": [
                         {
                             "line": failure.line_number,
+                            "step": failure.step,
                             "message": failure.message,
                             "generic": failure.generic,
                             "context": list(failure.context),
