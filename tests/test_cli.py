@@ -395,3 +395,11 @@ def test_a_context_line_holding_a_fence_does_not_close_the_block(tmp_path, capsy
     assert "````" in out, out
     block = out.split("````\n", 1)[1]
     assert "```\nE   assert 200 == 400" in block, out
+
+
+def test_fail_on_error_does_not_fail_on_a_step_that_passed(tmp_path, capsys):
+    """The flag means "exit 1 when the log carries a failure"; a named step that carries none was exiting 1 anyway,
+    which would fail a script on an answer that said nothing failed."""
+    path = tmp_path / "job.log"
+    path.write_text(STEPPED_LOG, encoding="utf-8")
+    assert main([str(path), "--step", "Run ruff", "--fail-on-error"]) == 0
