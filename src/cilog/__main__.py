@@ -11,20 +11,25 @@ import json
 import sys
 from pathlib import Path
 
+from cilog.detail import Detail, first_reason
 from cilog.signatures import counts
 from cilog.triage import Failure, failures
 
 __all__ = ["main"]
 
 
-def _report(found: list[Failure], repeat: list[tuple[str, int]]) -> str:
-    detail = [failure for failure in found if not failure.generic]
-    lines = [f"{len(found)} failure(s) in the log, {len(detail)} carrying a message"]
-    if detail:
-        first = detail[0]
+def _report(found: list[Failure], repeat: list[tuple[str, int]], reason: Detail | None) -> str:
+    marked = [failure for failure in found if not failure.generic]
+    lines = [f"{len(found)} failure(s) in the log, {len(marked)} carrying a message"]
+    if marked:
+        first = marked[0]
         lines.append("")
         lines.append(f"first (line {first.line_number}): {first.message}")
         lines.extend(f"    {line}" for line in first.context)
+    elif reason is not None:
+        lines.append("")
+        lines.append(f"first (line {reason.line_number}, not marked): {reason.message}")
+        lines.extend(f"    {line}" for line in reason.context)
     else:
         lines.append("")
         lines.append(
@@ -52,6 +57,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     found = failures(text.splitlines(), context=max(0, args.context))
+    reason = first_reason(text.splitlines(), context=max(0, args.context))
     repeat = counts(failure.message for failure in found)[: max(0, args.signatures)]
 
     if args.json:
@@ -67,13 +73,20 @@ def main(argv: list[str] | None = None) -> int:
                         }
                         for failure in found
                     ],
+                    "detail": None
+                    if reason is None
+                    else {
+                        "line": reason.line_number,
+                        "message": reason.message,
+                        "context": list(reason.context),
+                    },
                     "signatures": [[name, count] for name, count in repeat],
                 },
                 indent=2,
             )
         )
         return 0
-    print(_report(found, repeat))
+    print(_report(found, repeat, reason))
     return 0
 
 
