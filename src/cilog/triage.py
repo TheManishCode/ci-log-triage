@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from cilog.parse import clean
 
 ERROR_MARKER = "##[error]"
+GROUP_MARKER = "##[group]"
 _GENERIC = re.compile(r"^Process completed with exit code \d+\.$")
 
 
@@ -23,6 +24,7 @@ class Failure:
     line_number: int
     message: str
     context: tuple[str, ...]
+    step: str = ""
 
     @property
     def generic(self) -> bool:
@@ -34,11 +36,16 @@ def failures(lines: Iterable[str], *, context: int = 3) -> list[Failure]:
     """Every failure in the log, in the order the log gave them."""
     found: list[Failure] = []
     recent: list[str] = []
+    step = ""
     for number, raw in enumerate(lines, start=1):
         text = clean(raw.rstrip("\n"))
+        if text.startswith(GROUP_MARKER):
+            # Every step of the job opens a group, so the open group is the step the failure came from.
+            step = text[len(GROUP_MARKER) :].strip()
+            continue
         if text.startswith(ERROR_MARKER):
             message = text[len(ERROR_MARKER) :].strip()
-            found.append(Failure(number, message, tuple(recent[-context:] if context > 0 else ())))
+            found.append(Failure(number, message, tuple(recent[-context:] if context > 0 else ()), step))
             continue
         if text.strip():
             recent.append(text)
