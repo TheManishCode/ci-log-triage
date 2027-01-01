@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from collections import Counter
 from pathlib import Path
 
 from cilog.detail import Detail, first_reason, last_line_before_marker
@@ -59,6 +60,10 @@ def _report(
         lines.append(
             "no failure carries a message: the log holds only the exit-code markers, so the reason is above them"
         )
+    steps = Counter(failure.step for failure in marked if failure.step)
+    if len(steps) > 1:
+        lines.append("")
+        lines.append("steps: " + ", ".join(f"{name} ({count})" for name, count in steps.most_common()))
     if repeat:
         lines.append("")
         lines.append("repeated:")

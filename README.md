@@ -34,6 +34,8 @@ repeated:
   report was written.
 - When nothing matches, the last line the log printed before it marked the exit is offered instead. An audit gate says
   `vulnerable: npm:ws@8.23.2: ...`, which no pattern knows, and showing that line beats telling the reader to look upwards.
+- When the failures come from more than one step, the report counts them per step, so three failures in two steps read
+  as two things to fix rather than three.
 - A signature keeps the words of a message and replaces what varies between instances - numbers and paths - so the
   count next to it is how many times the same problem happened.
 
