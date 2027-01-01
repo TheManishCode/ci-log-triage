@@ -36,7 +36,11 @@ def _report(
     marked = [failure for failure in found if not failure.generic]
     if not found and reason is None and tested is None:
         return "no failures in the log"
-    lines = [f"{len(found)} failure(s) in the log, {len(marked)} carrying a message"]
+    if found:
+        lines = [f"{len(found)} failure(s) in the log, {len(marked)} carrying a message"]
+    else:
+        # A zero count above a reason reads as nothing failed, and the reason is the answer the caller came for.
+        lines = ["no failure carries a marker here, so the reason below is the one to read"]
     if marked:
         first = marked[0]
         where = f" in step {first.step!r}" if first.step else ""
