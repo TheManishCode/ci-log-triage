@@ -34,3 +34,22 @@ def test_a_marked_failure_wins_over_a_lookalike_line():
 
 def test_a_log_with_no_failure_line_returns_nothing():
     assert first_reason(["2026-12-31T02:56:05.2000000Z ##[error]Process completed with exit code 1."]) is None
+
+
+TRACEBACK = [
+    "2026-12-31T02:56:03.0000000Z ##[group]Run python -m pytest",
+    "2026-12-31T02:56:04.0000000Z Traceback (most recent call last):",
+    '2026-12-31T02:56:04.1000000Z   File "run.py", line 12, in <module>',
+    "2026-12-31T02:56:04.2000000Z     main()",
+    "2026-12-31T02:56:04.3000000Z ValueError: bad input at line 3",
+    "2026-12-31T02:56:05.0000000Z ##[error]Process completed with exit code 1.",
+]
+
+
+def test_a_python_traceback_is_reported_by_the_exception_it_ends_with():
+    """The header of a traceback says a traceback follows; the last line says what went wrong, and it is the one a
+    reader wants."""
+    reason = first_reason(TRACEBACK)
+    assert reason is not None
+    assert reason.message == "ValueError: bad input at line 3"
+    assert reason.line_number == 5
