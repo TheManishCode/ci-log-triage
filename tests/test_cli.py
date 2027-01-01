@@ -88,3 +88,26 @@ def test_a_log_can_arrive_on_stdin(monkeypatch, capsys):
     monkeypatch.setattr(sys, "stdin", io.StringIO("2026-12-31T02:56:05.0000000Z ##[error]the real reason\n"))
     assert main(["-"]) == 0
     assert "the real reason" in capsys.readouterr().out
+
+
+MANY = """2026-12-31T02:56:04.0000000Z ##[group]Run pytest
+2026-12-31T02:56:04.1000000Z ##[error]tests/test_a.py: three assertions failed
+2026-12-31T02:56:04.2000000Z ##[error]tests/test_b.py: the fixture expired
+2026-12-31T02:56:04.3000000Z ##[error]tests/test_c.py: no such table
+2026-12-31T02:56:05.0000000Z ##[error]Process completed with exit code 1.
+"""
+
+
+def test_the_report_names_the_other_failures_too(tmp_path, capsys):
+    """A job usually fails more than once. The report named the first and left the rest to the reader."""
+    assert main([str(_write(tmp_path, MANY))]) == 0
+    out = capsys.readouterr().out
+    assert "also:" in out
+    assert "tests/test_b.py: the fixture expired" in out
+    assert "tests/test_c.py: no such table" in out
+
+
+def test_max_bounds_how_many_failures_are_listed(tmp_path, capsys):
+    assert main([str(_write(tmp_path, MANY)), "--max", "1"]) == 0
+    out = capsys.readouterr().out
+    assert "also:" not in out
