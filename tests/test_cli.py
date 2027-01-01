@@ -208,3 +208,10 @@ def test_the_command_can_say_which_version_it_is(capsys):
     except SystemExit as exit_code:
         assert exit_code.code == 0
     assert __version__ in capsys.readouterr().out
+
+
+def test_an_empty_log_is_an_input_error_not_a_clean_run(tmp_path, capsys):
+    """An empty log means the fetch failed, not that the job passed; reporting no failures for it would be a false
+    all-clear, which is the worst answer this tool can give."""
+    assert main([str(_write(tmp_path, ""))]) == 2
+    assert "empty" in capsys.readouterr().err
