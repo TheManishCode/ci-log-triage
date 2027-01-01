@@ -35,6 +35,21 @@ repeated:
 - A signature keeps the words of a message and replaces what varies between instances - numbers and paths - so the
   count next to it is how many times the same problem happened.
 
+- When the runner printed its own summary (`FAILED tests/test_a.py::test_one - ...` and `2 failed, 40 passed`), that
+  is reported instead of one line of it: a log can stop before GitHub writes its marker, and then the summary is the
+  whole record of what failed.
+
+## Reading a log from a pipe
+
+`ci-log-triage -` reads the log from stdin, which is what a pipeline wants:
+
+```
+gh run view --log-failed 12345 | ci-log-triage -
+```
+
+`--max N` bounds how many failures are listed (default 3), `--context N` how many lines before the first one
+(default 3), and `--signatures N` how many repeated signatures are printed (default 5).
+
 ## Exit status
 
 `0` when the log was read, whatever it found: this tool answers a question, it does not fail a build. `2` when the log
