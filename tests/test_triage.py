@@ -108,3 +108,19 @@ def test_step_lines_stops_at_the_end_of_the_step():
 def test_step_names_lists_each_step_once_in_order():
     log = ["##[group]Run pytest\n", "##[endgroup]\n", "##[group]Run ruff\n", "##[endgroup]\n", "##[group]Run pytest\n"]
     assert step_names(log) == ["Run pytest", "Run ruff"]
+
+
+def test_the_context_of_a_failure_does_not_reach_into_the_step_above():
+    """The lines a failure is read against are its own step's, and a line from the step that finished before it
+    belongs to a different conversation."""
+    log = [
+        "##[group]Run ruff\n",
+        "src/app.py:1:1: E501 Line too long\n",
+        "##[endgroup]\n",
+        "##[group]Run pytest\n",
+        "tests/test_app.py:3: AssertionError\n",
+        "##[error]the test failed\n",
+        "##[endgroup]\n",
+    ]
+    found = failures(log, context=3)
+    assert found[0].context == ("tests/test_app.py:3: AssertionError",)
