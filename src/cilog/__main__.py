@@ -160,7 +160,8 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"ci-log-triage: no step named {args.step!r} in this log{hint}", file=sys.stderr)
                 return 2
             print(f"step {args.step!r} carries no failure")
-            return 1 if args.fail_on_error else 0
+            # Nothing failed in the step asked about, so there is nothing for --fail-on-error to fail on.
+            return 0
     # With a step named, everything below reads that step's own lines: a reason taken from the whole log would be
     # attributed to the step the reader asked about.
     scoped = step_lines(text.splitlines(), args.step) if args.step else text.splitlines()
