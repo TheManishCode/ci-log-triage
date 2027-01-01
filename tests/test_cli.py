@@ -379,3 +379,16 @@ def test_max_zero_lists_no_failed_test_names(tmp_path, capsys):
     out = capsys.readouterr().out
     assert "tests/test_a.py::test_one" not in out
     assert "2 failed, 4 passed" in out
+
+
+def test_a_context_line_holding_a_fence_does_not_close_the_block(tmp_path, capsys):
+    """A log that prints Markdown - a test fixture, a README diff - carries a triple backtick of its own, and the
+    report's own fence then ended early and garbled the rest of the comment."""
+    path = tmp_path / "job.log"
+    path.write_text("2026-12-31T02:56:04.0000000Z ```\n2026-12-31T02:56:04.1000000Z E   assert 200 == 400\n"
+                    "2026-12-31T02:56:05.0000000Z ##[error]the build failed\n", encoding="utf-8")
+    assert main([str(path), "--markdown"]) == 0
+    out = capsys.readouterr().out
+    assert "````" in out, out
+    block = out.split("````\n", 1)[1]
+    assert "```\nE   assert 200 == 400" in block, out
