@@ -19,7 +19,7 @@ from cilog.parse import clean
 from cilog.render import markdown
 from cilog.signatures import counts
 from cilog.summary import Summary, summary
-from cilog.triage import ERROR_MARKER, Failure, failures
+from cilog.triage import ERROR_MARKER, Failure, failures, step_lines
 
 __all__ = ["main"]
 
@@ -145,9 +145,12 @@ def main(argv: list[str] | None = None) -> int:
         if not found:
             print(f"ci-log-triage: no failure came from step {args.step!r}", file=sys.stderr)
             return 2
-    reason = first_reason(text.splitlines(), context=max(0, args.context))
-    last_line = last_line_before_marker(text.splitlines(), context=max(0, args.context))
-    tested = summary(text.splitlines())
+    # With a step named, everything below reads that step's own lines: a reason taken from the whole log would be
+    # attributed to the step the reader asked about.
+    scoped = step_lines(text.splitlines(), args.step) if args.step else text.splitlines()
+    reason = first_reason(scoped, context=max(0, args.context))
+    last_line = last_line_before_marker(scoped, context=max(0, args.context))
+    tested = summary(scoped)
     # Every failing step ends with the same exit-code marker, so counting it would put a line in the report that is
     # always there and never says anything.
     repeat = counts(failure.message for failure in found if not failure.generic)[: max(0, args.signatures)]

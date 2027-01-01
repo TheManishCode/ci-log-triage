@@ -56,3 +56,21 @@ def failures(lines: Iterable[str], *, context: int = 3) -> list[Failure]:
             # A marker is the log's own bookkeeping, not the output that explains a failure.
             recent.append(text)
     return found
+
+
+def step_lines(lines: Iterable[str], name: str) -> list[str]:
+    """The lines one step printed, so a reader asking about that step is not handed another step's reason."""
+    kept: list[str] = []
+    inside = False
+    for raw in lines:
+        text = clean(raw.rstrip("\n"))
+        if text.startswith(GROUP_MARKER):
+            # A step that opens again with the same name is the same conversation to the reader, so both runs are kept.
+            inside = text[len(GROUP_MARKER) :].strip() == name
+            continue
+        if text.startswith(GROUP_END):
+            inside = False
+            continue
+        if inside:
+            kept.append(raw)
+    return kept
