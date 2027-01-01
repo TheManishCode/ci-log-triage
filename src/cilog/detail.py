@@ -57,7 +57,7 @@ def first_reason(lines: Iterable[str], *, context: int = 3) -> Detail | None:
     return Detail(hit, rows[hit - 1].strip(), tuple(before[-context:] if context > 0 else ()))
 
 
-def last_line_before_marker(lines: Iterable[str]) -> Detail | None:
+def last_line_before_marker(lines: Iterable[str], *, context: int = 3) -> Detail | None:
     """The last line the log printed before it marked its exit, when no pattern names the reason.
 
     An audit gate says `vulnerable: ...`; nothing in that matches the patterns above, and telling the reader to look
@@ -70,5 +70,6 @@ def last_line_before_marker(lines: Iterable[str]) -> Detail | None:
     for number in range(marker - 1, 0, -1):
         row = rows[number - 1].strip()
         if row and not row.startswith("##["):
-            return Detail(number, row, ())
+            before = [line.strip() for line in rows[: number - 1] if line.strip() and not line.startswith("##[")]
+            return Detail(number, row, tuple(before[-context:] if context > 0 else ()))
     return None

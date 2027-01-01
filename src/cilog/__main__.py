@@ -53,6 +53,7 @@ def _report(
     elif last_line is not None:
         lines.append("")
         lines.append(f"last line before the exit (line {last_line.line_number}): {last_line.message}")
+        lines.extend(f"    {line}" for line in last_line.context)
     else:
         lines.append("")
         lines.append(
@@ -91,7 +92,7 @@ def main(argv: list[str] | None = None) -> int:
 
     found = failures(text.splitlines(), context=max(0, args.context))
     reason = first_reason(text.splitlines(), context=max(0, args.context))
-    last_line = last_line_before_marker(text.splitlines())
+    last_line = last_line_before_marker(text.splitlines(), context=max(0, args.context))
     tested = summary(text.splitlines())
     repeat = counts(failure.message for failure in found)[: max(0, args.signatures)]
 
@@ -115,6 +116,13 @@ def main(argv: list[str] | None = None) -> int:
                         "line": reason.line_number,
                         "message": reason.message,
                         "context": list(reason.context),
+                    },
+                    "last_line": None
+                    if last_line is None
+                    else {
+                        "line": last_line.line_number,
+                        "message": last_line.message,
+                        "context": list(last_line.context),
                     },
                     "runner_summary": None
                     if tested is None
