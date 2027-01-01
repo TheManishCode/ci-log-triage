@@ -264,3 +264,10 @@ def test_json_output_says_what_produced_it(tmp_path, capsys):
     document = json.loads(capsys.readouterr().out)
     assert document["tool"] == "ci-log-triage"
     assert document["version"] == __version__
+
+
+def test_a_log_with_no_exit_marker_is_called_out_as_possibly_truncated(tmp_path, capsys):
+    """GitHub writes its exit marker when the step ends; a log without one was cut short, and a reader should know the
+    answer may be missing the end of the story."""
+    assert main([str(_write(tmp_path, PYTEST_SUMMARY))]) == 0
+    assert "may be truncated" in capsys.readouterr().out
