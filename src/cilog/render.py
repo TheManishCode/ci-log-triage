@@ -36,7 +36,11 @@ def markdown(
     if not found and reason is None and tested is None:
         lines.append("No failures in the log.")
         return "\n".join(lines)
-    lines.append(f"{len(found)} failure(s) in the log, {len(marked)} carrying a message.")
+    if found:
+        lines.append(f"{len(found)} failure(s) in the log, {len(marked)} carrying a message.")
+    else:
+        # The same line as the terminal report: a zero count above a reason reads as nothing failed.
+        lines.append("No failure carries a marker here, so the reason below is the one to read.")
     if steps:
         lines.append("")
         lines.append("Steps: " + ", ".join(f"**{name}** ({count})" for name, count in steps))
