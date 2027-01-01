@@ -14,6 +14,7 @@ from pathlib import Path
 
 from cilog import __version__
 from cilog.detail import Detail, first_reason, last_line_before_marker
+from cilog.render import markdown
 from cilog.signatures import counts
 from cilog.summary import Summary, summary
 from cilog.triage import Failure, failures
@@ -83,6 +84,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--step", help="only report the failures that came from this step")
     parser.add_argument("--version", action="version", version=f"ci-log-triage {__version__}")
     parser.add_argument("--json", action="store_true", help="write one JSON document instead of the report")
+    parser.add_argument("--markdown", action="store_true", help="write the report as Markdown, for a pull request")
     parser.add_argument(
         "--fail-on-error",
         action="store_true",
@@ -158,6 +160,10 @@ def main(argv: list[str] | None = None) -> int:
                 indent=2,
             )
         )
+        return 1 if args.fail_on_error and (found or reason is not None or tested is not None) else 0
+    if args.markdown:
+        steps = Counter(failure.step for failure in found if failure.step and not failure.generic).most_common()
+        print(markdown(found, repeat, steps, reason, tested, last_line))
         return 1 if args.fail_on_error and (found or reason is not None or tested is not None) else 0
     print(_report(found, repeat, reason, max(1, args.max), tested, last_line))
     if args.fail_on_error and (found or reason is not None or tested is not None):
