@@ -39,3 +39,17 @@ def test_the_exit_code_marker_is_marked_as_carrying_no_detail():
 
 def test_a_log_with_no_error_marker_has_no_failures():
     assert failures(["2026-12-31T02:56:03.8180663Z all good"]) == []
+
+
+def test_a_failure_says_which_step_it_came_from():
+    """A job log holds every step of the job; without the step, a reader has to search upwards for where they are."""
+    log = [
+        "2026-12-31T02:56:00.0000000Z ##[group]Run ruff check .",
+        "2026-12-31T02:56:01.0000000Z Found 1 error.",
+        "2026-12-31T02:56:02.0000000Z ##[endgroup]",
+        "2026-12-31T02:56:03.0000000Z ##[group]Run pytest",
+        "2026-12-31T02:56:04.0000000Z tests/test_cli.py:257: AssertionError",
+        "2026-12-31T02:56:05.0000000Z ##[error]Process completed with exit code 1.",
+    ]
+    (failure,) = failures(log)
+    assert failure.step == "Run pytest"
