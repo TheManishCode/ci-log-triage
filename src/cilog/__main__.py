@@ -81,6 +81,51 @@ def _report(
     return "\n".join(lines)
 
 
+def _document(
+    found: list[Failure],
+    reason: Detail | None,
+    last_line: Detail | None,
+    tested: Summary | None,
+    repeat: list[tuple[str, int]],
+    truncated: bool,
+    step: str = "",
+) -> dict[str, object]:
+    """The JSON document, built in one place so every path that answers with JSON answers in the same shape."""
+    return {
+        "tool": "ci-log-triage",
+        "version": __version__,
+        "step": step,
+        "failures": [
+            {
+                "line": failure.line_number,
+                "step": failure.step,
+                "message": failure.message,
+                "generic": failure.generic,
+                "context": list(failure.context),
+            }
+            for failure in found
+        ],
+        "detail": None
+        if reason is None
+        else {
+            "line": reason.line_number,
+            "message": reason.message,
+            "context": list(reason.context),
+        },
+        "last_line": None
+        if last_line is None
+        else {
+            "line": last_line.line_number,
+            "message": last_line.message,
+            "context": list(last_line.context),
+        },
+        "steps": dict(Counter(failure.step for failure in found if failure.step and not failure.generic).most_common()),
+        "runner_summary": None if tested is None else {"failed": list(tested.failed), "totals": tested.totals},
+        "signatures": [[name, count] for name, count in repeat],
+        "truncated": truncated,
+    }
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="ci-log-triage", description=__doc__)
     parser.add_argument("log", type=Path, help="a saved job log, as GitHub serves it, or - for stdin")
@@ -137,6 +182,7 @@ def main(argv: list[str] | None = None) -> int:
         # An empty log means the fetch failed, not that the job passed: reporting no failures would be a false all-clear.
         print(f"ci-log-triage: {args.log} is empty, so there is nothing to read", file=sys.stderr)
         return 2
+    truncated = not any(clean(line).startswith(ERROR_MARKER) for line in text.splitlines())
 
     found = failures(text.splitlines(), context=max(0, args.context))
     if args.step:
@@ -159,6 +205,9 @@ def main(argv: list[str] | None = None) -> int:
                     hint = ""
                 print(f"ci-log-triage: no step named {args.step!r} in this log{hint}", file=sys.stderr)
                 return 2
+            if args.json:
+                print(json.dumps(_document([], None, None, None, [], truncated, args.step), indent=2))
+                return 0
             print(f"step {args.step!r} carries no failure")
             # Nothing failed in the step asked about, so there is nothing for --fail-on-error to fail on.
             return 0
@@ -171,50 +220,10 @@ def main(argv: list[str] | None = None) -> int:
     # Every failing step ends with the same exit-code marker, so counting it would put a line in the report that is
     # always there and never says anything.
     repeat = counts(failure.message for failure in found if not failure.generic)[: max(0, args.signatures)]
-    truncated = not any(clean(line).startswith(ERROR_MARKER) for line in text.splitlines())
 
     if args.json:
-        print(
-            json.dumps(
-                {
-                    "tool": "ci-log-triage",
-                    "version": __version__,
-                    "failures": [
-                        {
-                            "line": failure.line_number,
-                            "step": failure.step,
-                            "message": failure.message,
-                            "generic": failure.generic,
-                            "context": list(failure.context),
-                        }
-                        for failure in found
-                    ],
-                    "detail": None
-                    if reason is None
-                    else {
-                        "line": reason.line_number,
-                        "message": reason.message,
-                        "context": list(reason.context),
-                    },
-                    "last_line": None
-                    if last_line is None
-                    else {
-                        "line": last_line.line_number,
-                        "message": last_line.message,
-                        "context": list(last_line.context),
-                    },
-                    "steps": dict(
-                        Counter(failure.step for failure in found if failure.step and not failure.generic).most_common()
-                    ),
-                    "runner_summary": None
-                    if tested is None
-                    else {"failed": list(tested.failed), "totals": tested.totals},
-                    "signatures": [[name, count] for name, count in repeat],
-                    "truncated": truncated,
-                },
-                indent=2,
-            )
-        )
+        document = _document(found, reason, last_line, tested, repeat, truncated, args.step or "")
+        print(json.dumps(document, indent=2))
         return 1 if args.fail_on_error and (found or reason is not None or tested is not None) else 0
     if args.markdown:
         steps = Counter(failure.step for failure in found if failure.step and not failure.generic).most_common()
