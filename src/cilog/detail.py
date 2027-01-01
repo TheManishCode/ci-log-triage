@@ -1,0 +1,47 @@
+"""Finding the line that says what went wrong when the log did not mark it.
+
+Not every tool writes `##[error]`: a Playwright run prints its own `Error:` line and GitHub marks only the step's exit
+code afterwards. Measured on a real failed job, that is the common case, and the marker alone says nothing a reader did
+not already know. The first reason is the one reported: later lines are usually consequences or notes about where the
+report was written.
+"""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Iterable
+from dataclasses import dataclass
+
+from cilog.parse import clean
+from cilog.triage import ERROR_MARKER, Failure
+
+#: Lines a failing tool writes to say why. Narrow on purpose: a match here is reported as the reason, so a loose pattern
+#: would make the tool answer with a warning that never failed anything.
+REASON = re.compile(r"^(?:Error|error|ERROR|FAILED|Fatal|fatal|Traceback \(most recent call last\)|AssertionError)\b")
+#: A line that only says a case failed, used when nothing above it says why.
+MARK = re.compile(r"^\u2718")
+
+
+@dataclass(frozen=True)
+class Detail:
+    """The line that carries the reason, and the lines just before it."""
+
+    line_number: int
+    message: str
+    context: tuple[str, ...]
+
+
+def first_reason(lines: Iterable[str], *, context: int = 3) -> Detail | None:
+    """The first line that reads as a reason, or None when the log marks a reason of its own or has none."""
+    rows = [clean(raw.rstrip("\n")) for raw in lines]
+    marked = [row[len(ERROR_MARKER) :].strip() for row in rows if row.startswith(ERROR_MARKER)]
+    # An exit-code marker is not a reason, so it does not stop the search; a marker that says something does.
+    if any(message and not Failure(0, message, ()).generic for message in marked):
+        return None
+    hit = next((number for number, row in enumerate(rows, start=1) if REASON.match(row.strip())), None)
+    if hit is None:
+        hit = max((number for number, row in enumerate(rows, start=1) if MARK.match(row.strip())), default=None)
+    if hit is None:
+        return None
+    before = [row.strip() for row in rows[: hit - 1] if row.strip()]
+    return Detail(hit, rows[hit - 1].strip(), tuple(before[-context:] if context > 0 else ()))
