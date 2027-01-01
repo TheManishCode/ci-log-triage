@@ -17,6 +17,8 @@ def markdown(
     reason: Detail | None,
     tested: object | None,
     last_line: Detail | None,
+    max_failures: int = 3,
+    truncated: bool = False,
 ) -> str:
     """The report as a Markdown document."""
     marked = [failure for failure in found if not failure.generic]
@@ -44,6 +46,14 @@ def markdown(
         lines.append(f"**Last line before the exit** (line {last_line.line_number}): {last_line.message}")
         if last_line.context:
             lines.extend(["", "```", *last_line.context, "```"])
+    rest = marked[1:max_failures]
+    if rest:
+        lines.append("")
+        lines.append("Also:")
+        lines.extend(f"- line {failure.line_number}: {failure.message}" for failure in rest)
+    if truncated:
+        lines.append("")
+        lines.append("_This log carries no exit marker, so it may be truncated and the answer may be incomplete._")
     if repeat:
         lines.append("")
         lines.append("Repeated:")

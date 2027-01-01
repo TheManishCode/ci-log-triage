@@ -177,11 +177,11 @@ def main(argv: list[str] | None = None) -> int:
             )
         )
         return 1 if args.fail_on_error and (found or reason is not None or tested is not None) else 0
+    truncated = not any(clean(line).startswith(ERROR_MARKER) for line in text.splitlines())
     if args.markdown:
         steps = Counter(failure.step for failure in found if failure.step and not failure.generic).most_common()
-        print(markdown(found, repeat, steps, reason, tested, last_line))
+        print(markdown(found, repeat, steps, reason, tested, last_line, max(1, args.max), truncated))
         return 1 if args.fail_on_error and (found or reason is not None or tested is not None) else 0
-    truncated = not any(clean(line).startswith(ERROR_MARKER) for line in text.splitlines())
     print(_report(found, repeat, reason, max(1, args.max), tested, last_line, truncated))
     if args.fail_on_error and (found or reason is not None or tested is not None):
         return 1
