@@ -18,7 +18,7 @@ from cilog.triage import Failure, failures
 __all__ = ["main"]
 
 
-def _report(found: list[Failure], repeat: list[tuple[str, int]], reason: Detail | None) -> str:
+def _report(found: list[Failure], repeat: list[tuple[str, int]], reason: Detail | None, max_failures: int = 3) -> str:
     marked = [failure for failure in found if not failure.generic]
     lines = [f"{len(found)} failure(s) in the log, {len(marked)} carrying a message"]
     if marked:
@@ -27,6 +27,11 @@ def _report(found: list[Failure], repeat: list[tuple[str, int]], reason: Detail 
         lines.append("")
         lines.append(f"first (line {first.line_number}){where}: {first.message}")
         lines.extend(f"    {line}" for line in first.context)
+        rest = marked[1:max_failures]
+        if rest:
+            lines.append("")
+            lines.append("also:")
+            lines.extend(f"    line {failure.line_number}: {failure.message}" for failure in rest)
     elif reason is not None:
         lines.append("")
         lines.append(f"first (line {reason.line_number}, not marked): {reason.message}")
@@ -48,6 +53,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("log", type=Path, help="a saved job log, as GitHub serves it, or - for stdin")
     parser.add_argument("--context", type=int, default=3, help="how many lines before a failure to print (default 3)")
     parser.add_argument("--signatures", type=int, default=5, help="how many repeated signatures to print (default 5)")
+    parser.add_argument("--max", type=int, default=3, help="how many failures to list (default 3)")
     parser.add_argument("--json", action="store_true", help="write one JSON document instead of the report")
     args = parser.parse_args(argv)
 
@@ -92,7 +98,7 @@ def main(argv: list[str] | None = None) -> int:
             )
         )
         return 0
-    print(_report(found, repeat, reason))
+    print(_report(found, repeat, reason, max(1, args.max)))
     return 0
 
 
