@@ -23,4 +23,6 @@ def test_the_marker_a_failure_carries_survives_cleaning():
 
 def test_a_carriage_return_from_a_windows_log_is_dropped():
     """A log written on Windows ends its lines with CRLF, and a message that keeps the CR prints over itself."""
-    assert clean("2026-12-31T02:56:03.8180663Z ##[error]the build failed\r\n".rstrip("\n")) == "##[error]the build failed"
+    assert (
+        clean("2026-12-31T02:56:03.8180663Z ##[error]the build failed\r\n".rstrip("\n")) == "##[error]the build failed"
+    )
