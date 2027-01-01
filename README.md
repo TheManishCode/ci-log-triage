@@ -55,9 +55,16 @@ A log kept for later is usually kept compressed: `ci-log-triage job.log.gz` read
 
 `--markdown` writes the same report as a Markdown document, for pasting into a pull request.
 
-`--max N` bounds how many failures are listed (default 3), `--context N` how many lines before the first one
-(default 3), `--signatures N` how many repeated signatures are printed (default 5), and `--step NAME` narrows the report
-to the failures that came from one step, exiting `2` when that step failed nothing.
+`--max N` bounds how many failures are listed (default 3, and `0` lists none beyond the headline), `--context N` how
+many lines before the first one (default 3), and `--signatures N` how many repeated signatures are printed (default 5).
+
+`--step NAME` narrows the whole report to one step: its failures, its own unmarked reason, and its runner summary. A
+step that ran and failed nothing answers "carries no failure" and exits `0`, because that is an answer to the question
+asked. Only a step the log never names is the caller's mistake, and then the message names the step it thinks was meant.
+A step that failed without GitHub marking a message is reported by its own reason.
+
+`--json` and `--markdown` each replace the report, so asking for both is a usage error rather than a silent choice
+between them.
 
 ## Exit status
 
@@ -68,4 +75,7 @@ failure, for a script that wants a status it can branch on.
 
 ## Output
 
-`--json` writes one document with `failures`, the unmarked `detail` when there is one, and `signatures`.
+`--json` writes one document, and the same keys every time: `failures`, the unmarked `detail` when there is one,
+`last_line`, `steps`, `runner_summary`, `signatures`, `truncated` when the log carries no exit marker and may have been
+cut short, and `step` when the report was narrowed to one. A caller parsing it never has to guess whether a key is
+missing because nothing was found or because the shape changed.
