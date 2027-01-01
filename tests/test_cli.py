@@ -182,3 +182,9 @@ def test_the_report_says_which_steps_the_failures_came_from(tmp_path, capsys):
     assert "steps:" in out
     assert "Run pytest (2)" in out
     assert "Run lint (1)" in out
+
+
+def test_json_output_counts_the_failures_per_step(tmp_path, capsys):
+    assert main([str(_write(tmp_path, TWO_STEPS)), "--json"]) == 0
+    document = json.loads(capsys.readouterr().out)
+    assert document["steps"] == {"Run pytest": 2, "Run lint": 1}
