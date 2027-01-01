@@ -129,6 +129,7 @@ def main(argv: list[str] | None = None) -> int:
                         "message": last_line.message,
                         "context": list(last_line.context),
                     },
+                    "steps": dict(Counter(failure.step for failure in found if failure.step).most_common()),
                     "runner_summary": None
                     if tested is None
                     else {"failed": list(tested.failed), "totals": tested.totals},
