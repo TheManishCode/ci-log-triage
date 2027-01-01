@@ -32,12 +32,14 @@ def _report(
     tested: Summary | None = None,
     last_line: Detail | None = None,
     truncated: bool = False,
+    step: str = "",
 ) -> str:
     marked = [failure for failure in found if not failure.generic]
     if not found and reason is None and tested is None:
         return "no failures in the log"
+    where = f" in step {step!r}" if step else " in the log"
     if found:
-        lines = [f"{len(found)} failure(s) in the log, {len(marked)} carrying a message"]
+        lines = [f"{len(found)} failure(s){where}, {len(marked)} carrying a message"]
     else:
         # A zero count above a reason reads as nothing failed, and the reason is the answer the caller came for.
         lines = ["no failure carries a marker here, so the reason below is the one to read"]
@@ -237,10 +239,10 @@ def main(argv: list[str] | None = None) -> int:
         return 1 if args.fail_on_error and (found or reason is not None or tested is not None) else 0
     if args.markdown:
         steps = Counter(failure.step for failure in found if failure.step and not failure.generic).most_common()
-        print(markdown(found, repeat, steps, reason, tested, last_line, max(0, args.max), truncated))
+        print(markdown(found, repeat, steps, reason, tested, last_line, max(0, args.max), truncated, args.step or ""))
         return 1 if args.fail_on_error and (found or reason is not None or tested is not None) else 0
     # `--max 0` means no failure listed beyond the headline, the way `--signatures 0` means no signature.
-    print(_report(found, repeat, reason, max(0, args.max), tested, last_line, truncated))
+    print(_report(found, repeat, reason, max(0, args.max), tested, last_line, truncated, args.step or ""))
     if args.fail_on_error and (found or reason is not None or tested is not None):
         return 1
     return 0

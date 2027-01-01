@@ -29,6 +29,7 @@ def markdown(
     last_line: Detail | None,
     max_failures: int = 3,
     truncated: bool = False,
+    step: str = "",
 ) -> str:
     """The report as a Markdown document."""
     marked = [failure for failure in found if not failure.generic]
@@ -36,8 +37,9 @@ def markdown(
     if not found and reason is None and tested is None:
         lines.append("No failures in the log.")
         return "\n".join(lines)
+    where = f" in step **{step}**" if step else " in the log"
     if found:
-        lines.append(f"{len(found)} failure(s) in the log, {len(marked)} carrying a message.")
+        lines.append(f"{len(found)} failure(s){where}, {len(marked)} carrying a message.")
     else:
         # The same line as the terminal report: a zero count above a reason reads as nothing failed.
         lines.append("No failure carries a marker here, so the reason below is the one to read.")
