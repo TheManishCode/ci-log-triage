@@ -1,6 +1,6 @@
 """A real log often says what went wrong without marking it, and then marks only the exit code."""
 
-from cilog.detail import first_reason
+from cilog.detail import first_reason, last_line_before_marker
 
 REAL = [
     "2026-12-31T02:56:03.8180663Z ##[group]Run npx playwright test",
@@ -53,3 +53,23 @@ def test_a_python_traceback_is_reported_by_the_exception_it_ends_with():
     assert reason is not None
     assert reason.message == "ValueError: bad input at line 3"
     assert reason.line_number == 5
+
+
+AUDIT = [
+    "2026-12-31T02:56:03.0000000Z Found 1 known vulnerability in 1 package",
+    "2026-12-31T02:56:04.0000000Z vulnerable: npm:ws@8.23.2: GHSA-25qv-j4h4-x525 (severity 7.5)",
+    "2026-12-31T02:56:05.0000000Z ##[error]Process completed with exit code 1.",
+]
+
+
+def test_the_last_line_before_the_exit_is_offered_when_nothing_else_matches():
+    """An audit gate names its finding in its own words. When no pattern matches, the line just before the exit is
+    still better than telling the reader to look upwards."""
+    detail = last_line_before_marker(AUDIT)
+    assert detail is not None
+    assert detail.message == "vulnerable: npm:ws@8.23.2: GHSA-25qv-j4h4-x525 (severity 7.5)"
+    assert detail.line_number == 2
+
+
+def test_there_is_no_last_line_when_the_log_has_no_marker():
+    assert last_line_before_marker(["2026-12-31T02:56:04.0000000Z all good"]) is None

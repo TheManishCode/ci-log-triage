@@ -143,3 +143,16 @@ def test_a_caller_can_ask_for_a_failing_exit_status(tmp_path, capsys):
     capsys.readouterr()
     clean_log = "2026-12-31T02:56:04.0000000Z all good\n"
     assert main([str(_write(tmp_path, clean_log)), "--fail-on-error"]) == 0
+
+
+AUDIT = """2026-12-31T02:56:03.0000000Z Found 1 known vulnerability in 1 package
+2026-12-31T02:56:04.0000000Z vulnerable: npm:ws@8.23.2: GHSA-25qv-j4h4-x525 (severity 7.5)
+2026-12-31T02:56:05.0000000Z ##[error]Process completed with exit code 1.
+"""
+
+
+def test_the_report_offers_the_line_before_the_exit_when_nothing_matches(tmp_path, capsys):
+    assert main([str(_write(tmp_path, AUDIT))]) == 0
+    out = capsys.readouterr().out
+    assert "last line before the exit" in out
+    assert "GHSA-25qv-j4h4-x525" in out
