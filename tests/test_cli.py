@@ -363,3 +363,19 @@ def test_a_long_step_list_is_cut_short(tmp_path, capsys):
     assert "Run step 1" in err
     assert "Run step 8" not in err
     assert "8 steps" in err
+
+
+def test_max_zero_lists_no_failed_test_names(tmp_path, capsys):
+    """`--signatures 0` prints no signatures, so `--max 0` reading as 1 was two spellings of "none" answering
+    differently."""
+    path = tmp_path / "job.log"
+    path.write_text(
+        "2026-12-31T02:56:04.0000000Z FAILED tests/test_a.py::test_one - AssertionError\n"
+        "2026-12-31T02:56:04.1000000Z FAILED tests/test_b.py::test_two - AssertionError\n"
+        "2026-12-31T02:56:04.2000000Z 2 failed, 4 passed in 1.20s\n",
+        encoding="utf-8",
+    )
+    assert main([str(path), "--max", "0"]) == 0
+    out = capsys.readouterr().out
+    assert "tests/test_a.py::test_one" not in out
+    assert "2 failed, 4 passed" in out
