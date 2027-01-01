@@ -165,6 +165,7 @@ def test_json_output_carries_the_line_before_the_exit(tmp_path, capsys):
 
 
 TWO_STEPS = """2026-12-31T02:56:04.0000000Z ##[group]Run lint
+2026-12-31T02:56:04.0500000Z src/a.py:3:1: F401 'os' imported but unused
 2026-12-31T02:56:04.1000000Z ##[error]src/a.py: unused import
 2026-12-31T02:56:04.2000000Z ##[endgroup]
 2026-12-31T02:56:04.3000000Z ##[group]Run pytest
@@ -232,3 +233,12 @@ def test_the_repeated_section_does_not_count_the_exit_code(tmp_path, capsys):
     assert main([str(_write(tmp_path, MANY))]) == 0
     out = capsys.readouterr().out
     assert "Process completed with exit code" not in out.split("repeated:")[-1]
+
+
+def test_a_markdown_report_can_be_pasted_into_a_pull_request(tmp_path, capsys):
+    """The place a failure is discussed is the pull request, and pasting a terminal report there loses its shape."""
+    assert main([str(_write(tmp_path, TWO_STEPS)), "--markdown"]) == 0
+    out = capsys.readouterr().out
+    assert out.startswith("## CI triage")
+    assert "**Run pytest** (2)" in out or "Run pytest (2)" in out
+    assert "```" in out  # the context is quoted as code, so indentation survives
