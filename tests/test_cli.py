@@ -401,8 +401,8 @@ def test_fail_on_error_does_not_fail_on_a_step_that_passed(tmp_path, capsys):
     """The flag means "exit 1 when the log carries a failure"; a named step that carries none was exiting 1 anyway,
     which would fail a script on an answer that said nothing failed."""
     path = tmp_path / "job.log"
-    path.write_text(STEPPED_LOG, encoding="utf-8")
-    assert main([str(path), "--step", "Run ruff", "--fail-on-error"]) == 0
+    path.write_text(QUIET_STEP_LOG, encoding="utf-8")
+    assert main([str(path), "--step", "Run lint", "--fail-on-error"]) == 0
 
 
 QUIET_STEP_LOG = """2026-12-31T02:56:03.8180663Z ##[group]Run lint

@@ -205,12 +205,16 @@ def main(argv: list[str] | None = None) -> int:
                     hint = ""
                 print(f"ci-log-triage: no step named {args.step!r} in this log{hint}", file=sys.stderr)
                 return 2
-            if args.json:
-                print(json.dumps(_document([], None, None, None, [], truncated, args.step), indent=2))
+            # A step can fail without GitHub marking a message: when its own lines name a reason, the report below
+            # carries that reason rather than telling the reader the step carried no failure.
+            scoped_reason = first_reason(step_lines(text.splitlines(), args.step), context=max(0, args.context))
+            if scoped_reason is None:
+                if args.json:
+                    print(json.dumps(_document([], None, None, None, [], truncated, args.step), indent=2))
+                    return 0
+                print(f"step {args.step!r} carries no failure")
+                # Nothing failed in the step asked about, so there is nothing for --fail-on-error to fail on.
                 return 0
-            print(f"step {args.step!r} carries no failure")
-            # Nothing failed in the step asked about, so there is nothing for --fail-on-error to fail on.
-            return 0
     # With a step named, everything below reads that step's own lines: a reason taken from the whole log would be
     # attributed to the step the reader asked about.
     scoped = step_lines(text.splitlines(), args.step) if args.step else text.splitlines()
