@@ -100,7 +100,19 @@ def main(argv: list[str] | None = None) -> int:
 
     if str(args.log) == "-":
         # A job log is usually piped in from the command that fetched it, so reading stdin is the natural spelling.
-        text = sys.stdin.read()
+        # GitHub serves a job log gzip-compressed, so what arrives on stdin is compressed as often as what is saved.
+        buffer = getattr(sys.stdin, "buffer", None)
+        if buffer is None:
+            text = sys.stdin.read()
+        else:
+            raw = buffer.read()
+            if raw[:2] == b"\x1f\x8b":
+                try:
+                    raw = gzip.decompress(raw)
+                except OSError as error:
+                    print(f"ci-log-triage: cannot decompress stdin: {error}", file=sys.stderr)
+                    return 2
+            text = raw.decode("utf-8", errors="replace")
     else:
         try:
             raw = args.log.read_bytes()
