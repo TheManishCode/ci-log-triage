@@ -12,6 +12,7 @@ import sys
 from collections import Counter
 from pathlib import Path
 
+from cilog import __version__
 from cilog.detail import Detail, first_reason, last_line_before_marker
 from cilog.signatures import counts
 from cilog.summary import Summary, summary
@@ -78,6 +79,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--signatures", type=int, default=5, help="how many repeated signatures to print (default 5)")
     parser.add_argument("--max", type=int, default=3, help="how many failures to list (default 3)")
     parser.add_argument("--step", help="only report the failures that came from this step")
+    parser.add_argument("--version", action="version", version=f"ci-log-triage {__version__}")
     parser.add_argument("--json", action="store_true", help="write one JSON document instead of the report")
     parser.add_argument(
         "--fail-on-error",
