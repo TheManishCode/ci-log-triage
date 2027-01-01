@@ -53,7 +53,8 @@ gh run view --log-failed 12345 | ci-log-triage -
 ## Exit status
 
 `0` when the log was read, whatever it found: this tool answers a question, it does not fail a build. `2` when the log
-cannot be read or the arguments are wrong.
+cannot be read or the arguments are wrong. `--fail-on-error` changes the first of those to `1` when the log carries a
+failure, for a script that wants a status it can branch on.
 
 ## Output
 

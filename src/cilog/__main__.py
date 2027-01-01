@@ -68,6 +68,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--signatures", type=int, default=5, help="how many repeated signatures to print (default 5)")
     parser.add_argument("--max", type=int, default=3, help="how many failures to list (default 3)")
     parser.add_argument("--json", action="store_true", help="write one JSON document instead of the report")
+    parser.add_argument(
+        "--fail-on-error",
+        action="store_true",
+        help="exit 1 when the log carries a failure, for a script that branches on the answer",
+    )
     args = parser.parse_args(argv)
 
     if str(args.log) == "-":
@@ -114,8 +119,10 @@ def main(argv: list[str] | None = None) -> int:
                 indent=2,
             )
         )
-        return 0
+        return 1 if args.fail_on_error and (found or reason is not None or tested is not None) else 0
     print(_report(found, repeat, reason, max(1, args.max), tested))
+    if args.fail_on_error and (found or reason is not None or tested is not None):
+        return 1
     return 0
 
 
