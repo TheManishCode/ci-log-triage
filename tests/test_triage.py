@@ -66,3 +66,15 @@ def test_a_failure_after_a_step_ends_is_not_attributed_to_that_step():
     ]
     (failure,) = failures(log)
     assert failure.step == ""
+
+
+def test_a_context_line_is_not_another_marker():
+    """Markers are the log's own bookkeeping, not the output that explains a failure, and printing them as context wastes
+    the three lines the reader asked for."""
+    log = [
+        "2026-12-31T02:56:00.0000000Z the build started",
+        "2026-12-31T02:56:01.0000000Z ##[command]/usr/bin/tar xz --overwrite -f /tmp/abc",
+        "2026-12-31T02:56:02.0000000Z ##[error]Process completed with exit code 1.",
+    ]
+    (failure,) = failures(log)
+    assert failure.context == ("the build started",)
