@@ -98,6 +98,11 @@ def main(argv: list[str] | None = None) -> int:
             print(f"ci-log-triage: cannot read {args.log}: {error.strerror or error}", file=sys.stderr)
             return 2
 
+    if not text.strip():
+        # An empty log means the fetch failed, not that the job passed: reporting no failures would be a false all-clear.
+        print(f"ci-log-triage: {args.log} is empty, so there is nothing to read", file=sys.stderr)
+        return 2
+
     found = failures(text.splitlines(), context=max(0, args.context))
     if args.step:
         # A job with a lint failure and a test failure is two conversations; a caller reading one wants the other gone.
