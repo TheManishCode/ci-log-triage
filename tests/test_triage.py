@@ -53,3 +53,16 @@ def test_a_failure_says_which_step_it_came_from():
     ]
     (failure,) = failures(log)
     assert failure.step == "Run pytest"
+
+
+def test_a_failure_after_a_step_ends_is_not_attributed_to_that_step():
+    """GitHub closes a step with `##[endgroup]`. A failure after that came from the job, not from the step that just
+    finished, and naming the wrong step sends the reader to the wrong place."""
+    log = [
+        "2026-12-31T02:56:03.0000000Z ##[group]Run pytest",
+        "2026-12-31T02:56:04.0000000Z 40 passed",
+        "2026-12-31T02:56:05.0000000Z ##[endgroup]",
+        "2026-12-31T02:56:06.0000000Z ##[error]the upload failed",
+    ]
+    (failure,) = failures(log)
+    assert failure.step == ""
