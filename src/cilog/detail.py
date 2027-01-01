@@ -69,7 +69,7 @@ def last_line_before_marker(lines: Iterable[str], *, context: int = 3) -> Detail
         return None
     for number in range(marker - 1, 0, -1):
         row = rows[number - 1].strip()
-        if row.startswith("##[group]") or row.startswith("##[endgroup]"):
+        if row.startswith(("##[group]", "##[endgroup]")):
             # The step's own output starts after its group opened; a line above that boundary is another step's.
             return None
         if row and not row.startswith("##["):
@@ -78,8 +78,6 @@ def last_line_before_marker(lines: Iterable[str], *, context: int = 3) -> Detail
                 if rows[index].startswith("##["):
                     start = index + 1
                     break
-            before = [
-                line.strip() for line in rows[start : number - 1] if line.strip() and not line.startswith("##[")
-            ]
+            before = [line.strip() for line in rows[start : number - 1] if line.strip() and not line.startswith("##[")]
             return Detail(number, row, tuple(before[-context:] if context > 0 else ()))
     return None
