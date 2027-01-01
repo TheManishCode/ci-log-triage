@@ -475,3 +475,17 @@ def test_a_step_report_says_the_count_is_for_that_step(tmp_path, capsys):
     out = capsys.readouterr().out
     assert "in step 'Run pytest'" in out
     assert "in the log" not in out
+
+
+def test_a_log_from_gh_run_view_is_read_like_any_other(tmp_path, capsys):
+    """`gh run view --log-failed` puts the job and step in front of the timestamp in tab-separated columns, so the
+    timestamp is not at the start of the line: the marker was then never found and a failed job read as no failures."""
+    path = tmp_path / "job.log"
+    path.write_text(
+        "build\tRun pytest\t2026-12-31T02:56:05.0000000Z ##[error]the real reason\n",
+        encoding="utf-8",
+    )
+    assert main([str(path)]) == 0
+    out = capsys.readouterr().out
+    assert "the real reason" in out
+    assert "no failures in the log" not in out
