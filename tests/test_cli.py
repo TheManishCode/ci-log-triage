@@ -135,3 +135,11 @@ def test_json_output_carries_the_runner_summary(tmp_path, capsys):
         "failed": ["tests/test_a.py::test_one", "tests/test_b.py::test_two"],
         "totals": "2 failed, 40 passed in 3.12s",
     }
+
+
+def test_a_caller_can_ask_for_a_failing_exit_status(tmp_path, capsys):
+    """The default is to answer a question, but a script that re-runs a job wants a status it can branch on."""
+    assert main([str(_write(tmp_path, MANY)), "--fail-on-error"]) == 1
+    capsys.readouterr()
+    clean_log = "2026-12-31T02:56:04.0000000Z all good\n"
+    assert main([str(_write(tmp_path, clean_log)), "--fail-on-error"]) == 0
