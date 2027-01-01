@@ -296,3 +296,12 @@ def test_a_compressed_log_can_arrive_on_stdin(monkeypatch, capsys):
 
     assert main(["-"]) == 0
     assert "the real reason" in capsys.readouterr().out
+
+
+def test_two_output_formats_at_once_is_a_usage_error(tmp_path, capsys):
+    """JSON and Markdown both replace the report, so asking for both used to print JSON and drop the Markdown request
+    without a word: the caller believes it has the document it asked for."""
+    assert main([str(_write(tmp_path)), "--json", "--markdown"]) == 2
+    captured = capsys.readouterr()
+    assert "--json and --markdown" in captured.err
+    assert captured.out == ""
