@@ -305,3 +305,12 @@ def test_two_output_formats_at_once_is_a_usage_error(tmp_path, capsys):
     captured = capsys.readouterr()
     assert "--json and --markdown" in captured.err
     assert captured.out == ""
+
+
+def test_the_json_says_the_log_may_be_truncated(tmp_path, capsys):
+    """The text report warns that a log without an exit marker may be truncated, and the JSON reader got no such
+    warning, so a partial log read as a complete answer."""
+    path = tmp_path / "job.log"
+    path.write_text("2026-12-31T02:56:04.0000000Z tests/test_cli.py:257: AssertionError\n", encoding="utf-8")
+    assert main([str(path), "--json"]) == 0
+    assert json.loads(capsys.readouterr().out)["truncated"] is True
