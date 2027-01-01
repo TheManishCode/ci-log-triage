@@ -338,8 +338,8 @@ def test_a_step_that_passed_is_an_answer_not_an_input_error(tmp_path, capsys):
     """A step that ran and failed nothing is a real answer to the question asked; only a step the log never names is
     the caller's mistake."""
     path = tmp_path / "job.log"
-    path.write_text(STEPPED_LOG, encoding="utf-8")
-    assert main([str(path), "--step", "Run ruff"]) == 0
+    path.write_text(QUIET_STEP_LOG, encoding="utf-8")
+    assert main([str(path), "--step", "Run lint"]) == 0
     assert "carries no failure" in capsys.readouterr().out
 
 
@@ -423,3 +423,12 @@ def test_a_step_that_passed_still_answers_json_with_json(tmp_path, capsys):
     document = json.loads(capsys.readouterr().out)
     assert document["failures"] == []
     assert document["step"] == "Run lint"
+
+
+def test_a_step_that_failed_without_a_marker_shows_its_reason(tmp_path, capsys):
+    """A step can fail without GitHub marking a message; the answer said the step carried no failure while its own
+    lines named the reason."""
+    path = tmp_path / "job.log"
+    path.write_text(STEPPED_LOG, encoding="utf-8")
+    assert main([str(path), "--step", "Run ruff"]) == 0
+    assert "the lint step never found its config" in capsys.readouterr().out
