@@ -145,8 +145,12 @@ def main(argv: list[str] | None = None) -> int:
         if not found:
             # A step the log names and that failed nothing answers the question; only a step the log never names is the
             # caller's mistake, and the two used to arrive as the same error.
-            if not any(step == args.step for step in step_names(text.splitlines())):
-                print(f"ci-log-triage: no step named {args.step!r} in this log", file=sys.stderr)
+            names = step_names(text.splitlines())
+            if not any(step == args.step for step in names):
+                # A caller who typed part of a name is one hint away from the exact spelling; the log has it.
+                close = [name for name in names if args.step.lower() in name.lower()]
+                hint = f"; did you mean {close[0]!r}" if close else (f"; the steps are {names}" if names else "")
+                print(f"ci-log-triage: no step named {args.step!r} in this log{hint}", file=sys.stderr)
                 return 2
             print(f"step {args.step!r} carries no failure")
             return 1 if args.fail_on_error else 0
