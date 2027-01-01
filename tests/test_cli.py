@@ -442,3 +442,13 @@ def test_a_report_with_no_marked_failure_does_not_open_with_a_zero_count(tmp_pat
     out = capsys.readouterr().out
     assert not out.startswith("0 failure(s)")
     assert "no failure carries a marker here" in out
+
+
+def test_the_markdown_report_has_no_zero_count_either(tmp_path, capsys):
+    """The Markdown report carried the same zero count, and that is the copy pasted into a pull request."""
+    path = tmp_path / "job.log"
+    path.write_text(STEPPED_LOG, encoding="utf-8")
+    assert main([str(path), "--step", "Run ruff", "--markdown"]) == 0
+    out = capsys.readouterr().out
+    assert "0 failure(s)" not in out
+    assert "never found its config" in out
