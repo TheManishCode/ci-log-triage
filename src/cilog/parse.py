@@ -13,5 +13,5 @@ _ANSI = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
 
 
 def clean(line: str) -> str:
-    """The line without its timestamp and without ANSI colour."""
-    return _ANSI.sub("", _TIMESTAMP.sub("", line, count=1))
+    """The line without its timestamp, its ANSI colour and the carriage return a Windows log leaves at the end."""
+    return _ANSI.sub("", _TIMESTAMP.sub("", line, count=1)).rstrip("\r")
