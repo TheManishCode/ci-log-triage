@@ -464,3 +464,14 @@ def test_a_truncated_compressed_log_is_an_input_error_not_a_crash(tmp_path, caps
     path.write_bytes(whole[: len(whole) // 2])
     assert main([str(path)]) == 2
     assert "cannot decompress" in capsys.readouterr().err
+
+
+def test_a_step_report_says_the_count_is_for_that_step(tmp_path, capsys):
+    """The headline said "in the log" while the failures had been filtered to one step, so a reader took a step's
+    count for the job's."""
+    path = tmp_path / "job.log"
+    path.write_text(STEPPED_LOG, encoding="utf-8")
+    assert main([str(path), "--step", "Run pytest"]) == 0
+    out = capsys.readouterr().out
+    assert "in step 'Run pytest'" in out
+    assert "in the log" not in out
