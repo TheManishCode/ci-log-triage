@@ -282,3 +282,17 @@ def test_the_markdown_report_lists_the_other_failures_and_the_truncation(tmp_pat
 
     assert main([str(_write(tmp_path, PYTEST_SUMMARY)), "--markdown"]) == 0
     assert "may be truncated" in capsys.readouterr().out
+
+
+def test_a_compressed_log_can_arrive_on_stdin(monkeypatch, capsys):
+    """A log is fetched and piped in as often as it is saved, and a log fetched from GitHub is gzip: reading stdin as
+    text turned the compressed bytes into mojibake instead of the log."""
+    import gzip
+    import io
+    import sys
+
+    compressed = gzip.compress(b"2026-12-31T02:56:05.0000000Z ##[error]the real reason\n")
+    monkeypatch.setattr(sys, "stdin", io.TextIOWrapper(io.BytesIO(compressed), encoding="utf-8", errors="replace"))
+
+    assert main(["-"]) == 0
+    assert "the real reason" in capsys.readouterr().out
