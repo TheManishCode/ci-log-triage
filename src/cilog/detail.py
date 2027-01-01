@@ -17,7 +17,9 @@ from cilog.triage import ERROR_MARKER, Failure
 
 #: Lines a failing tool writes to say why. Narrow on purpose: a match here is reported as the reason, so a loose pattern
 #: would make the tool answer with a warning that never failed anything.
-REASON = re.compile(r"^(?:Error|error|ERROR|FAILED|Fatal|fatal|Traceback \(most recent call last\)|AssertionError)\b")
+REASON = re.compile(
+    r"^(?:(?:Error|error|ERROR|FAILED|Fatal|fatal|AssertionError)\b|Traceback \(most recent call last\))"
+)
 #: A line that only says a case failed, used when nothing above it says why.
 MARK = re.compile(r"^\u2718")
 
