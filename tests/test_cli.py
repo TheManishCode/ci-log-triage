@@ -452,3 +452,15 @@ def test_the_markdown_report_has_no_zero_count_either(tmp_path, capsys):
     out = capsys.readouterr().out
     assert "0 failure(s)" not in out
     assert "never found its config" in out
+
+
+def test_a_truncated_compressed_log_is_an_input_error_not_a_crash(tmp_path, capsys):
+    """A download that stopped early leaves a gzip stream without its end marker, and decompressing it raises EOFError,
+    which the reader did not catch: the tool answered with a traceback."""
+    import gzip
+
+    path = tmp_path / "job.log.gz"
+    whole = gzip.compress(b"2026-12-31T02:56:05.0000000Z ##[error]the real reason\n" * 50)
+    path.write_bytes(whole[: len(whole) // 2])
+    assert main([str(path)]) == 2
+    assert "cannot decompress" in capsys.readouterr().err
