@@ -162,3 +162,23 @@ def test_json_output_carries_the_line_before_the_exit(tmp_path, capsys):
     assert main([str(_write(tmp_path, AUDIT)), "--json"]) == 0
     document = json.loads(capsys.readouterr().out)
     assert document["last_line"]["message"].startswith("vulnerable: npm:ws@8.23.2")
+
+
+TWO_STEPS = """2026-12-31T02:56:04.0000000Z ##[group]Run lint
+2026-12-31T02:56:04.1000000Z ##[error]src/a.py: unused import
+2026-12-31T02:56:04.2000000Z ##[endgroup]
+2026-12-31T02:56:04.3000000Z ##[group]Run pytest
+2026-12-31T02:56:04.4000000Z ##[error]tests/test_a.py: one failed
+2026-12-31T02:56:04.5000000Z ##[error]tests/test_b.py: two failed
+2026-12-31T02:56:05.0000000Z ##[error]Process completed with exit code 1.
+"""
+
+
+def test_the_report_says_which_steps_the_failures_came_from(tmp_path, capsys):
+    """A job with three failures in two steps is two things to fix, and the report should say so without the reader
+    counting the step names themselves."""
+    assert main([str(_write(tmp_path, TWO_STEPS))]) == 0
+    out = capsys.readouterr().out
+    assert "steps:" in out
+    assert "Run pytest (2)" in out
+    assert "Run lint (1)" in out
