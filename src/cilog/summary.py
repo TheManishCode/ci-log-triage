@@ -12,8 +12,10 @@ from dataclasses import dataclass
 
 from cilog.parse import clean
 
-_FAILED = re.compile(r"^FAILED\s+(\S+)(?:\s+-\s+(.*))?$")
-_TOTALS = re.compile(r"^(?P<failed>\d+) failed(?:, .*)? in [\d.]+s")
+#: `FAILED tests/test_a.py::test_one - AssertionError` and `ERROR tests/test_c.py - fixture 'db' not found`; a run that
+#: fails at collection has no failed tests at all, so the second is not optional.
+_FAILED = re.compile(r"^(?:FAILED|ERROR)\s+(\S+)(?:\s+-\s+(.*))?$")
+_TOTALS = re.compile(r"^(?:\d+ failed|\d+ error)(?:, .*)? in [\d.]+s")
 
 
 @dataclass(frozen=True)
