@@ -2,7 +2,6 @@
 
 from cilog.detail import first_reason
 
-
 REAL = [
     "2026-12-31T02:56:03.8180663Z ##[group]Run npx playwright test",
     "2026-12-31T02:56:04.0000000Z   \u2718   2 [desktop] \u203a e2e/a11y.spec.ts:19:1 \u203a signed-in screens",
