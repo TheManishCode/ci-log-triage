@@ -432,3 +432,13 @@ def test_a_step_that_failed_without_a_marker_shows_its_reason(tmp_path, capsys):
     path.write_text(STEPPED_LOG, encoding="utf-8")
     assert main([str(path), "--step", "Run ruff"]) == 0
     assert "the lint step never found its config" in capsys.readouterr().out
+
+
+def test_a_report_with_no_marked_failure_does_not_open_with_a_zero_count(tmp_path, capsys):
+    """The headline read "0 failure(s) in the log" above a reason, which a reader skims as nothing failed."""
+    path = tmp_path / "job.log"
+    path.write_text(STEPPED_LOG, encoding="utf-8")
+    assert main([str(path), "--step", "Run ruff"]) == 0
+    out = capsys.readouterr().out
+    assert not out.startswith("0 failure(s)")
+    assert "no failure carries a marker here" in out
