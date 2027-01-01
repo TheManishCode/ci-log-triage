@@ -332,3 +332,12 @@ def test_a_step_filter_keeps_the_reason_inside_that_step(tmp_path, capsys):
     path.write_text(STEPPED_LOG, encoding="utf-8")
     assert main([str(path), "--step", "Run pytest", "--json"]) == 0
     assert json.loads(capsys.readouterr().out)["detail"] is None
+
+
+def test_a_step_that_passed_is_an_answer_not_an_input_error(tmp_path, capsys):
+    """A step that ran and failed nothing is a real answer to the question asked; only a step the log never names is
+    the caller's mistake."""
+    path = tmp_path / "job.log"
+    path.write_text(STEPPED_LOG, encoding="utf-8")
+    assert main([str(path), "--step", "Run ruff"]) == 0
+    assert "carries no failure" in capsys.readouterr().out
