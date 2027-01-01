@@ -97,6 +97,11 @@ def main(argv: list[str] | None = None) -> int:
         help="exit 1 when the log carries a failure, for a script that branches on the answer",
     )
     args = parser.parse_args(argv)
+    if args.json and args.markdown:
+        # Each one replaces the report, so honouring both silently would drop one request and answer as if it had not
+        # been made.
+        print("ci-log-triage: --json and --markdown each replace the report, so pass one of them", file=sys.stderr)
+        return 2
 
     if str(args.log) == "-":
         # A job log is usually piped in from the command that fetched it, so reading stdin is the natural spelling.
