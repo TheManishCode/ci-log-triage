@@ -1,0 +1,37 @@
+"""A real log often says what went wrong without marking it, and then marks only the exit code."""
+
+from cilog.detail import first_reason
+
+
+REAL = [
+    "2026-12-31T02:56:03.8180663Z ##[group]Run npx playwright test",
+    "2026-12-31T02:56:04.0000000Z   \u2718   2 [desktop] \u203a e2e/a11y.spec.ts:19:1 \u203a signed-in screens",
+    "2026-12-31T02:56:04.1000000Z     Error: /runs/new step 1",
+    "2026-12-31T02:56:04.2000000Z     document-title (serious): html",
+    "2026-12-31T02:56:05.2000000Z ##[error]Process completed with exit code 2.",
+    "2026-12-31T02:56:06.0000000Z Error Context: test-results/error-context.md",
+]
+
+
+def test_the_reason_is_found_when_only_the_exit_code_is_marked():
+    reason = first_reason(REAL)
+    assert reason is not None
+    assert reason.message == "Error: /runs/new step 1"
+    assert reason.context[-1] == "\u2718   2 [desktop] \u203a e2e/a11y.spec.ts:19:1 \u203a signed-in screens"
+
+
+def test_the_first_reason_is_reported_rather_than_the_last():
+    """The last line a failing run prints is usually a consequence or a note; the first is the cause."""
+    assert first_reason(REAL).message == "Error: /runs/new step 1"
+
+
+def test_a_marked_failure_wins_over_a_lookalike_line():
+    marked = [
+        "2026-12-31T02:56:04.0000000Z Error: something in a warning",
+        "2026-12-31T02:56:05.0000000Z ##[error]the real reason",
+    ]
+    assert first_reason(marked) is None
+
+
+def test_a_log_with_no_failure_line_returns_nothing():
+    assert first_reason(["2026-12-31T02:56:05.2000000Z ##[error]Process completed with exit code 1."]) is None
