@@ -3,5 +3,43 @@
 A CI job log is mostly noise: thousands of lines that succeeded, wrapped around the twenty that did not. Reading it by
 hand costs ten minutes and the answer is usually one line.
 
-This tool reads a saved log and prints what failed, with the context that line needs, and groups the errors that repeat
-so a hundred red tests read as one problem.
+`ci-log-triage` reads a saved job log and prints what failed, the lines that failure needs to be read, and the failures
+that repeat with one signature each, so a hundred red tests read as one problem.
+
+## What it does with a real log
+
+This is the output for a GitHub Actions job that failed on a Playwright accessibility check. The step was marked only
+with an exit code, so the reason had to be found in the lines above it:
+
+```
+$ ci-log-triage job.log --context 2
+1 failure(s) in the log, 0 carrying a message
+
+first (line 1787, not marked): Error: /runs/new step 1
+    ✓  41 [desktop] › e2e/xss.spec.ts:64:1 › a hostile next= parameter never becomes a redirect to another site (1.3s)
+    1) [desktop] › e2e/a11y.spec.ts:19:1 › signed-in screens, every New run step, the run page (live, replay, drawer) and admin have no axe violations
+
+repeated:
+    1 x Process completed with exit code <n>.
+```
+
+## How it reads a log
+
+- The timestamp GitHub puts in front of every line is dropped, and so is ANSI colour. The `##[...]` markers are not:
+  they are how a failure is spelled.
+- A `##[error]` line that says something is the failure. A `##[error]` line that only reports the exit code is kept but
+  marked as carrying no detail, because it says nothing the reader did not already know.
+- When no marker carries a reason, the first line that reads as one is reported instead: `Error:`, `FAILED`, `fatal:`,
+  `Traceback`, `AssertionError`. The first, not the last: later lines are usually consequences, or a note about where the
+  report was written.
+- A signature keeps the words of a message and replaces what varies between instances - numbers and paths - so the
+  count next to it is how many times the same problem happened.
+
+## Exit status
+
+`0` when the log was read, whatever it found: this tool answers a question, it does not fail a build. `2` when the log
+cannot be read or the arguments are wrong.
+
+## Output
+
+`--json` writes one document with `failures`, the unmarked `detail` when there is one, and `signatures`.
