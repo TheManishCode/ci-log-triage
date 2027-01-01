@@ -126,3 +126,12 @@ def test_a_log_that_stops_before_the_marker_still_names_the_failed_tests(tmp_pat
     out = capsys.readouterr().out
     assert "2 failed" in out
     assert "tests/test_a.py::test_one" in out
+
+
+def test_json_output_carries_the_runner_summary(tmp_path, capsys):
+    assert main([str(_write(tmp_path, PYTEST_SUMMARY)), "--json"]) == 0
+    document = json.loads(capsys.readouterr().out)
+    assert document["runner_summary"] == {
+        "failed": ["tests/test_a.py::test_one", "tests/test_b.py::test_two"],
+        "totals": "2 failed, 40 passed in 3.12s",
+    }
