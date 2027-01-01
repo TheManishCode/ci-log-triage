@@ -15,10 +15,11 @@ from pathlib import Path
 
 from cilog import __version__
 from cilog.detail import Detail, first_reason, last_line_before_marker
+from cilog.parse import clean
 from cilog.render import markdown
 from cilog.signatures import counts
 from cilog.summary import Summary, summary
-from cilog.triage import Failure, failures
+from cilog.triage import ERROR_MARKER, Failure, failures
 
 __all__ = ["main"]
 
@@ -30,6 +31,7 @@ def _report(
     max_failures: int = 3,
     tested: Summary | None = None,
     last_line: Detail | None = None,
+    truncated: bool = False,
 ) -> str:
     marked = [failure for failure in found if not failure.generic]
     if not found and reason is None and tested is None:
@@ -69,6 +71,9 @@ def _report(
     if len(steps) > 1:
         lines.append("")
         lines.append("steps: " + ", ".join(f"{name} ({count})" for name, count in steps.most_common()))
+    if truncated:
+        lines.append("")
+        lines.append("this log carries no exit marker, so it may be truncated and the answer may be incomplete")
     if repeat:
         lines.append("")
         lines.append("repeated:")
@@ -176,7 +181,8 @@ def main(argv: list[str] | None = None) -> int:
         steps = Counter(failure.step for failure in found if failure.step and not failure.generic).most_common()
         print(markdown(found, repeat, steps, reason, tested, last_line))
         return 1 if args.fail_on_error and (found or reason is not None or tested is not None) else 0
-    print(_report(found, repeat, reason, max(1, args.max), tested, last_line))
+    truncated = not any(clean(line).startswith(ERROR_MARKER) for line in text.splitlines())
+    print(_report(found, repeat, reason, max(1, args.max), tested, last_line, truncated))
     if args.fail_on_error and (found or reason is not None or tested is not None):
         return 1
     return 0
