@@ -36,6 +36,8 @@ def markdown(
     lines = ["## CI triage", ""]
     if not found and reason is None and tested is None:
         lines.append("No failures in the log.")
+        if truncated:
+            lines.extend(["", "_This log carries no exit marker, so it may be truncated._"])
         return "\n".join(lines)
     where = f" in step **{step}**" if step else " in the log"
     if found:

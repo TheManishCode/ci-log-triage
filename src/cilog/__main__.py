@@ -36,7 +36,11 @@ def _report(
 ) -> str:
     marked = [failure for failure in found if not failure.generic]
     if not found and reason is None and tested is None:
-        return "no failures in the log"
+        # A log that stops before the job finished carries no marker and no reason, and saying nothing failed would read
+        # as a passing job.
+        return "no failures in the log" + (
+            "\nthis log carries no exit marker, so it may be truncated" if truncated else ""
+        )
     where = f" in step {step!r}" if step else " in the log"
     if found:
         lines = [f"{len(found)} failure(s){where}, {len(marked)} carrying a message"]
