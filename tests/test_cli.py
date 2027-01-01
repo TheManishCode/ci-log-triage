@@ -224,3 +224,11 @@ def test_a_clean_log_is_reported_as_clean(tmp_path, capsys):
     out = capsys.readouterr().out
     assert "no failures" in out
     assert "exit-code markers" not in out
+
+
+def test_the_repeated_section_does_not_count_the_exit_code(tmp_path, capsys):
+    """Every failing step ends with the same exit-code marker, so counting it as a repeated failure puts a line in the
+    report that is always there and never tells anyone anything."""
+    assert main([str(_write(tmp_path, MANY))]) == 0
+    out = capsys.readouterr().out
+    assert "Process completed with exit code" not in out.split("repeated:")[-1]
