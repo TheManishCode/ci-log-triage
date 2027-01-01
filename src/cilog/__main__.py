@@ -45,17 +45,21 @@ def _report(found: list[Failure], repeat: list[tuple[str, int]], reason: Detail 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="ci-log-triage", description=__doc__)
-    parser.add_argument("log", type=Path, help="a saved job log, as GitHub serves it")
+    parser.add_argument("log", type=Path, help="a saved job log, as GitHub serves it, or - for stdin")
     parser.add_argument("--context", type=int, default=3, help="how many lines before a failure to print (default 3)")
     parser.add_argument("--signatures", type=int, default=5, help="how many repeated signatures to print (default 5)")
     parser.add_argument("--json", action="store_true", help="write one JSON document instead of the report")
     args = parser.parse_args(argv)
 
-    try:
-        text = args.log.read_text(encoding="utf-8", errors="replace")
-    except OSError as error:
-        print(f"ci-log-triage: cannot read {args.log}: {error.strerror or error}", file=sys.stderr)
-        return 2
+    if str(args.log) == "-":
+        # A job log is usually piped in from the command that fetched it, so reading stdin is the natural spelling.
+        text = sys.stdin.read()
+    else:
+        try:
+            text = args.log.read_text(encoding="utf-8", errors="replace")
+        except OSError as error:
+            print(f"ci-log-triage: cannot read {args.log}: {error.strerror or error}", file=sys.stderr)
+            return 2
 
     found = failures(text.splitlines(), context=max(0, args.context))
     reason = first_reason(text.splitlines(), context=max(0, args.context))
