@@ -106,6 +106,9 @@ def main(argv: list[str] | None = None) -> int:
                         "message": reason.message,
                         "context": list(reason.context),
                     },
+                    "runner_summary": None
+                    if tested is None
+                    else {"failed": list(tested.failed), "totals": tested.totals},
                     "signatures": [[name, count] for name, count in repeat],
                 },
                 indent=2,
