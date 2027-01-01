@@ -115,7 +115,9 @@ def main(argv: list[str] | None = None) -> int:
     reason = first_reason(text.splitlines(), context=max(0, args.context))
     last_line = last_line_before_marker(text.splitlines(), context=max(0, args.context))
     tested = summary(text.splitlines())
-    repeat = counts(failure.message for failure in found)[: max(0, args.signatures)]
+    # Every failing step ends with the same exit-code marker, so counting it would put a line in the report that is
+    # always there and never says anything.
+    repeat = counts(failure.message for failure in found if not failure.generic)[: max(0, args.signatures)]
 
     if args.json:
         print(
