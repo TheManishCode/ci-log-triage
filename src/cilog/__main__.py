@@ -217,9 +217,10 @@ def main(argv: list[str] | None = None) -> int:
         return 1 if args.fail_on_error and (found or reason is not None or tested is not None) else 0
     if args.markdown:
         steps = Counter(failure.step for failure in found if failure.step and not failure.generic).most_common()
-        print(markdown(found, repeat, steps, reason, tested, last_line, max(1, args.max), truncated))
+        print(markdown(found, repeat, steps, reason, tested, last_line, max(0, args.max), truncated))
         return 1 if args.fail_on_error and (found or reason is not None or tested is not None) else 0
-    print(_report(found, repeat, reason, max(1, args.max), tested, last_line, truncated))
+    # `--max 0` means no failure listed beyond the headline, the way `--signatures 0` means no signature.
+    print(_report(found, repeat, reason, max(0, args.max), tested, last_line, truncated))
     if args.fail_on_error and (found or reason is not None or tested is not None):
         return 1
     return 0
