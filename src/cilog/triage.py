@@ -74,3 +74,15 @@ def step_lines(lines: Iterable[str], name: str) -> list[str]:
         if inside:
             kept.append(raw)
     return kept
+
+
+def step_names(lines: Iterable[str]) -> list[str]:
+    """Every step the log opens, in order, so a caller can be told which names exist."""
+    names: list[str] = []
+    for raw in lines:
+        text = clean(raw.rstrip("\n"))
+        if text.startswith(GROUP_MARKER):
+            name = text[len(GROUP_MARKER) :].strip()
+            if name and name not in names:
+                names.append(name)
+    return names

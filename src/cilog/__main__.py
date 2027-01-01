@@ -19,7 +19,7 @@ from cilog.parse import clean
 from cilog.render import markdown
 from cilog.signatures import counts
 from cilog.summary import Summary, summary
-from cilog.triage import ERROR_MARKER, Failure, failures, step_lines
+from cilog.triage import ERROR_MARKER, Failure, failures, step_lines, step_names
 
 __all__ = ["main"]
 
@@ -143,8 +143,13 @@ def main(argv: list[str] | None = None) -> int:
         # A job with a lint failure and a test failure is two conversations; a caller reading one wants the other gone.
         found = [failure for failure in found if failure.step == args.step]
         if not found:
-            print(f"ci-log-triage: no failure came from step {args.step!r}", file=sys.stderr)
-            return 2
+            # A step the log names and that failed nothing answers the question; only a step the log never names is the
+            # caller's mistake, and the two used to arrive as the same error.
+            if not any(step == args.step for step in step_names(text.splitlines())):
+                print(f"ci-log-triage: no step named {args.step!r} in this log", file=sys.stderr)
+                return 2
+            print(f"step {args.step!r} carries no failure")
+            return 1 if args.fail_on_error else 0
     # With a step named, everything below reads that step's own lines: a reason taken from the whole log would be
     # attributed to the step the reader asked about.
     scoped = step_lines(text.splitlines(), args.step) if args.step else text.splitlines()
