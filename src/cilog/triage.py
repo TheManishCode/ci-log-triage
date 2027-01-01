@@ -14,6 +14,7 @@ from cilog.parse import clean
 
 ERROR_MARKER = "##[error]"
 GROUP_MARKER = "##[group]"
+GROUP_END = "##[endgroup]"
 _GENERIC = re.compile(r"^Process completed with exit code \d+\.$")
 
 
@@ -42,6 +43,10 @@ def failures(lines: Iterable[str], *, context: int = 3) -> list[Failure]:
         if text.startswith(GROUP_MARKER):
             # Every step of the job opens a group, so the open group is the step the failure came from.
             step = text[len(GROUP_MARKER) :].strip()
+            continue
+        if text.startswith(GROUP_END):
+            # A failure after the step closed came from the job, not from the step that just finished.
+            step = ""
             continue
         if text.startswith(ERROR_MARKER):
             message = text[len(ERROR_MARKER) :].strip()
