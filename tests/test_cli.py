@@ -271,3 +271,14 @@ def test_a_log_with_no_exit_marker_is_called_out_as_possibly_truncated(tmp_path,
     answer may be missing the end of the story."""
     assert main([str(_write(tmp_path, PYTEST_SUMMARY))]) == 0
     assert "may be truncated" in capsys.readouterr().out
+
+
+def test_the_markdown_report_lists_the_other_failures_and_the_truncation(tmp_path, capsys):
+    """The Markdown is the report that gets kept, so it has to carry what the terminal report carries: the other
+    failures, and the warning that the log was cut short."""
+    assert main([str(_write(tmp_path, MANY)), "--markdown"]) == 0
+    out = capsys.readouterr().out
+    assert "tests/test_b.py: the fixture expired" in out
+
+    assert main([str(_write(tmp_path, PYTEST_SUMMARY)), "--markdown"]) == 0
+    assert "may be truncated" in capsys.readouterr().out
