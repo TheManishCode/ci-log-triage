@@ -11,7 +11,6 @@ import re
 from cilog.detail import Detail
 from cilog.triage import Failure
 
-
 _BACKTICKS = re.compile(r"`+")
 
 

@@ -385,8 +385,11 @@ def test_a_context_line_holding_a_fence_does_not_close_the_block(tmp_path, capsy
     """A log that prints Markdown - a test fixture, a README diff - carries a triple backtick of its own, and the
     report's own fence then ended early and garbled the rest of the comment."""
     path = tmp_path / "job.log"
-    path.write_text("2026-12-31T02:56:04.0000000Z ```\n2026-12-31T02:56:04.1000000Z E   assert 200 == 400\n"
-                    "2026-12-31T02:56:05.0000000Z ##[error]the build failed\n", encoding="utf-8")
+    path.write_text(
+        "2026-12-31T02:56:04.0000000Z ```\n2026-12-31T02:56:04.1000000Z E   assert 200 == 400\n"
+        "2026-12-31T02:56:05.0000000Z ##[error]the build failed\n",
+        encoding="utf-8",
+    )
     assert main([str(path), "--markdown"]) == 0
     out = capsys.readouterr().out
     assert "````" in out, out
