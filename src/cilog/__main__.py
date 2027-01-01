@@ -13,12 +13,19 @@ from pathlib import Path
 
 from cilog.detail import Detail, first_reason
 from cilog.signatures import counts
+from cilog.summary import Summary, summary
 from cilog.triage import Failure, failures
 
 __all__ = ["main"]
 
 
-def _report(found: list[Failure], repeat: list[tuple[str, int]], reason: Detail | None, max_failures: int = 3) -> str:
+def _report(
+    found: list[Failure],
+    repeat: list[tuple[str, int]],
+    reason: Detail | None,
+    max_failures: int = 3,
+    tested: Summary | None = None,
+) -> str:
     marked = [failure for failure in found if not failure.generic]
     lines = [f"{len(found)} failure(s) in the log, {len(marked)} carrying a message"]
     if marked:
@@ -32,6 +39,12 @@ def _report(found: list[Failure], repeat: list[tuple[str, int]], reason: Detail 
             lines.append("")
             lines.append("also:")
             lines.extend(f"    line {failure.line_number}: {failure.message}" for failure in rest)
+    elif tested is not None:
+        lines.append("")
+        lines.append(
+            f"the runner named {len(tested.failed)} failed test(s)" + (f": {tested.totals}" if tested.totals else "")
+        )
+        lines.extend(f"    {name}" for name in tested.failed[:max_failures])
     elif reason is not None:
         lines.append("")
         lines.append(f"first (line {reason.line_number}, not marked): {reason.message}")
@@ -69,6 +82,7 @@ def main(argv: list[str] | None = None) -> int:
 
     found = failures(text.splitlines(), context=max(0, args.context))
     reason = first_reason(text.splitlines(), context=max(0, args.context))
+    tested = summary(text.splitlines())
     repeat = counts(failure.message for failure in found)[: max(0, args.signatures)]
 
     if args.json:
@@ -98,7 +112,7 @@ def main(argv: list[str] | None = None) -> int:
             )
         )
         return 0
-    print(_report(found, repeat, reason, max(1, args.max)))
+    print(_report(found, repeat, reason, max(1, args.max), tested))
     return 0
 
 
