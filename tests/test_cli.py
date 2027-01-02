@@ -628,7 +628,7 @@ def test_all_reports_every_log_in_a_zip(tmp_path, capsys):
     assert "lint.log: 1 failure(s), 1 carrying a message" in out
     assert "test.log: no failures" in out
 
-    assert main([str(path), "--all", "--json"]) == 2
+    assert main([str(path), "--all", "--markdown"]) == 2
     assert "--all" in capsys.readouterr().err
 
 
@@ -698,3 +698,18 @@ def test_all_skips_a_zip_directory_entry(tmp_path, capsys):
     assert main([str(path), "--all"]) == 0
     out = capsys.readouterr().out
     assert out.splitlines() == ["logs/lint.log: 1 failure(s), 1 carrying a message"]
+
+
+def test_all_answers_json_with_one_document(tmp_path, capsys):
+    """A script reading a run wants one document it can parse, not one line of text per job."""
+    import zipfile
+
+    path = tmp_path / "logs.zip"
+    with zipfile.ZipFile(path, "w") as archive:
+        archive.writestr("lint.log", "2026-12-31T02:56:05.0000000Z ##[error]the lint step failed\n")
+        archive.writestr("test.log", "2026-12-31T02:56:05.0000000Z all good\n")
+    assert main([str(path), "--all", "--json"]) == 0
+    document = json.loads(capsys.readouterr().out)
+    assert [log["member"] for log in document["logs"]] == ["lint.log", "test.log"]
+    assert document["logs"][0]["failures"][0]["message"] == "the lint step failed"
+    assert document["logs"][1]["failures"] == []
