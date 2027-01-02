@@ -82,7 +82,8 @@ data.
 A log saved from the API is a zip, so a zip is read: one that holds a single log is read as it is, and a run's zip, which
 holds one log per job, needs `--member NAME` so the answer is about the job that was asked for.
 
-`--all` answers for the whole run instead: one line per job, naming each log and what it holds, so "which job failed"
+`--all` answers for the whole run instead, and refuses `--step` with it, because a step name belongs to one job and the
+same name can exist in one log of a run and not in another. It one line per job, naming each log and what it holds, so "which job failed"
 is one command rather than one per job. It works on a single log too, and with `--fail-on-error` it exits `1` when any
 job in the run failed. With `--json` it answers as one document holding a `logs` array, one object per job in the same
 shape the single-log document has.
