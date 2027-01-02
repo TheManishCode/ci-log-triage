@@ -725,3 +725,14 @@ def test_all_and_step_together_is_a_usage_error(tmp_path, capsys):
         archive.writestr("lint.log", "2026-12-31T02:56:05.0000000Z ##[error]the lint step failed\n")
     assert main([str(path), "--all", "--step", "Run pytest"]) == 2
     assert "--step" in capsys.readouterr().err
+
+
+def test_all_answers_json_for_a_plain_log_too(tmp_path, capsys):
+    """The one-line answer for a single log ignored --json and printed text, so a caller looping over saved logs got a
+    document for a zip and prose for a file."""
+    path = tmp_path / "job.log"
+    path.write_text("2026-12-31T02:56:05.0000000Z ##[error]the build failed\n", encoding="utf-8")
+    assert main([str(path), "--all", "--json"]) == 0
+    document = json.loads(capsys.readouterr().out)
+    assert [log["member"] for log in document["logs"]] == [str(path)]
+    assert document["logs"][0]["failures"][0]["message"] == "the build failed"
