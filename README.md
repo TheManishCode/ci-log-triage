@@ -75,6 +75,9 @@ failure, for a script that wants a status it can branch on.
 
 ## Output
 
+The report cuts a line at 400 characters and says how many it left out; `--json` keeps the whole line, because
+cutting it is a choice about reading, not about the data.
+
 `--json` writes one document, and the same keys every time: `failures`, the unmarked `detail` when there is one,
 `last_line`, `steps`, `runner_summary`, `signatures`, `truncated` when the log carries no exit marker and may have been
 cut short, and `step` when the report was narrowed to one. A caller parsing it never has to guess whether a key is
