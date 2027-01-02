@@ -523,3 +523,15 @@ def test_an_empty_step_name_is_a_usage_error(tmp_path, capsys):
     path.write_text(STEPPED_LOG, encoding="utf-8")
     assert main([str(path), "--step", ""]) == 2
     assert "--step needs a step name" in capsys.readouterr().err
+
+
+def test_a_job_log_saved_as_a_zip_is_read(tmp_path, capsys):
+    """GitHub serves a job's log as a zip, so the file a caller saves from the API is a zip; only a gzip was read, and
+    a zip was answered as a log of no failures."""
+    import zipfile
+
+    path = tmp_path / "logs.zip"
+    with zipfile.ZipFile(path, "w") as archive:
+        archive.writestr("job.log", "2026-12-31T02:56:05.0000000Z ##[error]the real reason\n")
+    assert main([str(path)]) == 0
+    assert "the real reason" in capsys.readouterr().out
