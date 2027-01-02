@@ -145,6 +145,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--signatures", type=int, default=5, help="how many repeated signatures to print (default 5)")
     parser.add_argument("--max", type=int, default=3, help="how many failures to list (default 3)")
     parser.add_argument("--step", help="only report the failures that came from this step")
+    parser.add_argument("--member", help="which log to read from a zip that holds more than one")
     parser.add_argument("--version", action="version", version=f"ci-log-triage {__version__}")
     parser.add_argument("--json", action="store_true", help="write one JSON document instead of the report")
     parser.add_argument("--markdown", action="store_true", help="write the report as Markdown, for a pull request")
@@ -191,13 +192,25 @@ def main(argv: list[str] | None = None) -> int:
             try:
                 with zipfile.ZipFile(io.BytesIO(raw)) as archive:
                     members = archive.namelist()
-                    if len(members) != 1:
+                    if args.member is not None:
+                        if args.member not in members:
+                            shown = ", ".join(members[:5])
+                            print(
+                                f"ci-log-triage: {args.log} holds no log named {args.member!r}; it holds {shown}",
+                                file=sys.stderr,
+                            )
+                            return 2
+                        raw = archive.read(args.member)
+                    elif len(members) != 1:
+                        # A run's zip holds one log per job, and reading the first would answer about another job.
+                        shown = ", ".join(members[:5])
                         print(
-                            f"ci-log-triage: {args.log} holds {len(members)} logs, so name the one to read",
+                            f"ci-log-triage: {args.log} holds {len(members)} logs, so name one with --member: {shown}",
                             file=sys.stderr,
                         )
                         return 2
-                    raw = archive.read(members[0])
+                    else:
+                        raw = archive.read(members[0])
             except (zipfile.BadZipFile, OSError) as error:
                 print(f"ci-log-triage: cannot unzip {args.log}: {error}", file=sys.stderr)
                 return 2
