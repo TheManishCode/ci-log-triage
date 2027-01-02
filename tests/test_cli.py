@@ -666,3 +666,21 @@ def test_all_does_not_turn_an_empty_log_into_an_all_clear(tmp_path, capsys):
     path.write_text("", encoding="utf-8")
     assert main([str(path), "--all"]) == 2
     assert "is empty" in capsys.readouterr().err
+
+
+def test_all_does_not_call_a_job_clean_when_its_runner_named_failures(tmp_path, capsys):
+    """A job that stops before GitHub writes its marker has no marker at all, and its runner summary is the whole record
+    that it failed: the one-line answer said "no failures"."""
+    import zipfile
+
+    path = tmp_path / "logs.zip"
+    with zipfile.ZipFile(path, "w") as archive:
+        archive.writestr(
+            "test.log",
+            "2026-12-31T02:56:04.0000000Z FAILED tests/test_a.py::test_one - AssertionError\n"
+            "2026-12-31T02:56:04.1000000Z 1 failed, 4 passed in 1.20s\n",
+        )
+    assert main([str(path), "--all", "--fail-on-error"]) == 1
+    out = capsys.readouterr().out
+    assert "no failures" not in out
+    assert "named 1 failed test" in out
