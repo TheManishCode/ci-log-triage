@@ -554,3 +554,18 @@ def test_a_zip_of_several_logs_needs_the_one_to_read_named(tmp_path, capsys):
     out = capsys.readouterr().out
     assert "the test step failed" in out
     assert "the lint step failed" not in out
+
+
+def test_a_very_long_line_does_not_flood_the_report(tmp_path, capsys):
+    """A minified bundle or a one-line JSON dump lands in a log as a single enormous line, and printing it whole made
+    the report unreadable and a pull-request comment unusable."""
+    long_line = "E   assert " + "x" * 4000
+    path = tmp_path / "job.log"
+    path.write_text(
+        f"2026-12-31T02:56:04.0000000Z {long_line}\n2026-12-31T02:56:05.0000000Z ##[error]the build failed\n",
+        encoding="utf-8",
+    )
+    assert main([str(path)]) == 0
+    out = capsys.readouterr().out
+    assert max(len(line) for line in out.splitlines()) < 500
+    assert "more characters" in out
