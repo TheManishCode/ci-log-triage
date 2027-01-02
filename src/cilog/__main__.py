@@ -256,8 +256,17 @@ def main(argv: list[str] | None = None) -> int:
 
 def _headline(text: str) -> str:
     """One line saying what a log holds, for a report over every log a zip carries."""
-    found = failures(text.splitlines(), context=0)
+    lines = text.splitlines()
+    found = failures(lines, context=0)
     if not found:
+        # A job that stopped before GitHub wrote its marker has no marker at all, and its runner summary is the whole
+        # record that it failed: answering "no failures" there is the false all-clear this command refuses elsewhere.
+        tested = summary(lines)
+        if tested is not None:
+            return f"no marker, but the runner named {len(tested.failed)} failed test(s)"
+        reason = first_reason(lines, context=0)
+        if reason is not None:
+            return f"no marker; its own lines say: {shorten(reason.message)}"
         return "no failures"
     marked = [failure for failure in found if not failure.generic]
     return f"{len(found)} failure(s), {len(marked)} carrying a message"
