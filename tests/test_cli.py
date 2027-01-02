@@ -753,3 +753,15 @@ def test_a_run_document_holds_the_single_log_shape(tmp_path, capsys):
     assert main([str(plain), "--json"]) == 0
     single = json.loads(capsys.readouterr().out)
     assert set(single) | {"member"} == set(run_document)
+
+
+def test_a_zip_with_no_log_in_it_is_an_input_error(tmp_path, capsys):
+    """A zip that holds only folder entries answered with nothing at all and status 0, which a script reads as a run
+    with no failures."""
+    import zipfile
+
+    path = tmp_path / "logs.zip"
+    with zipfile.ZipFile(path, "w") as archive:
+        archive.writestr("logs/", "")
+    assert main([str(path), "--all"]) == 2
+    assert "holds no log" in capsys.readouterr().err
