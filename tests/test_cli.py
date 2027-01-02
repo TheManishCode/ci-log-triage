@@ -613,3 +613,20 @@ def test_the_line_length_is_the_callers_choice(tmp_path, capsys):
 
     assert main([str(path), "--line-length", "40"]) == 0
     assert max(len(line) for line in capsys.readouterr().out.splitlines()) < 90
+
+
+def test_all_reports_every_log_in_a_zip(tmp_path, capsys):
+    """A run's zip holds one log per job, and asking "what failed" about the run is the first question anyone asks."""
+    import zipfile
+
+    path = tmp_path / "logs.zip"
+    with zipfile.ZipFile(path, "w") as archive:
+        archive.writestr("lint.log", "2026-12-31T02:56:05.0000000Z ##[error]the lint step failed\n")
+        archive.writestr("test.log", "2026-12-31T02:56:05.0000000Z all good\n")
+    assert main([str(path), "--all"]) == 0
+    out = capsys.readouterr().out
+    assert "lint.log: 1 failure(s), 1 carrying a message" in out
+    assert "test.log: no failures" in out
+
+    assert main([str(path), "--all", "--json"]) == 2
+    assert "--all" in capsys.readouterr().err
