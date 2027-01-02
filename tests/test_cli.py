@@ -647,3 +647,13 @@ def test_fail_on_error_covers_the_whole_run(tmp_path, capsys):
         archive.writestr("lint.log", "2026-12-31T02:56:05.0000000Z all good\n")
         archive.writestr("test.log", "2026-12-31T02:56:05.0000000Z all good\n")
     assert main([str(clean), "--all", "--fail-on-error"]) == 0
+
+
+def test_all_answers_for_a_plain_log_too(tmp_path, capsys):
+    """The flag promised one line per log, and on a single log it printed the full report instead, so a caller looping
+    over a directory got two different shapes of answer."""
+    path = tmp_path / "job.log"
+    path.write_text("2026-12-31T02:56:05.0000000Z ##[error]the build failed\n", encoding="utf-8")
+    assert main([str(path), "--all"]) == 0
+    out = capsys.readouterr().out
+    assert out.strip() == f"{path}: 1 failure(s), 1 carrying a message"
