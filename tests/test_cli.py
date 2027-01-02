@@ -630,3 +630,20 @@ def test_all_reports_every_log_in_a_zip(tmp_path, capsys):
 
     assert main([str(path), "--all", "--json"]) == 2
     assert "--all" in capsys.readouterr().err
+
+
+def test_fail_on_error_covers_the_whole_run(tmp_path, capsys):
+    """A script branching on "did this run fail" needs the status of the run, not of whichever job was printed last."""
+    import zipfile
+
+    failing = tmp_path / "failing.zip"
+    with zipfile.ZipFile(failing, "w") as archive:
+        archive.writestr("lint.log", "2026-12-31T02:56:05.0000000Z ##[error]the lint step failed\n")
+        archive.writestr("test.log", "2026-12-31T02:56:05.0000000Z all good\n")
+    assert main([str(failing), "--all", "--fail-on-error"]) == 1
+
+    clean = tmp_path / "clean.zip"
+    with zipfile.ZipFile(clean, "w") as archive:
+        archive.writestr("lint.log", "2026-12-31T02:56:05.0000000Z all good\n")
+        archive.writestr("test.log", "2026-12-31T02:56:05.0000000Z all good\n")
+    assert main([str(clean), "--all", "--fail-on-error"]) == 0
