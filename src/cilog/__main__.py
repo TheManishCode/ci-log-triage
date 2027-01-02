@@ -170,6 +170,10 @@ def main(argv: list[str] | None = None) -> int:
         # a step had been named while showing the job-level failures.
         print("ci-log-triage: --step needs a step name", file=sys.stderr)
         return 2
+    if args.all and args.step:
+        # A step name belongs to one job, so the same name can exist in one log of a run and not in another.
+        print("ci-log-triage: --all answers for the whole run, so it takes no --step", file=sys.stderr)
+        return 2
     if args.all and args.markdown:
         # The Markdown report is written for one failure and its context, which a table of jobs is not.
         print("ci-log-triage: --all answers as text or as JSON, not as Markdown", file=sys.stderr)
