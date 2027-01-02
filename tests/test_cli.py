@@ -736,3 +736,20 @@ def test_all_answers_json_for_a_plain_log_too(tmp_path, capsys):
     document = json.loads(capsys.readouterr().out)
     assert [log["member"] for log in document["logs"]] == [str(path)]
     assert document["logs"][0]["failures"][0]["message"] == "the build failed"
+
+
+def test_a_run_document_holds_the_single_log_shape(tmp_path, capsys):
+    """A caller writes one parser for both answers: the object inside `logs` must carry the same keys the single-log
+    document has, plus the member it came from."""
+    import zipfile
+
+    path = tmp_path / "logs.zip"
+    with zipfile.ZipFile(path, "w") as archive:
+        archive.writestr("lint.log", "2026-12-31T02:56:05.0000000Z ##[error]the lint step failed\n")
+    assert main([str(path), "--all", "--json"]) == 0
+    run_document = json.loads(capsys.readouterr().out)["logs"][0]
+    plain = tmp_path / "job.log"
+    plain.write_text("2026-12-31T02:56:05.0000000Z ##[error]the lint step failed\n", encoding="utf-8")
+    assert main([str(plain), "--json"]) == 0
+    single = json.loads(capsys.readouterr().out)
+    assert set(single) | {"member"} == set(run_document)
