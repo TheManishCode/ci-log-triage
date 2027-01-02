@@ -514,3 +514,12 @@ def test_a_log_with_no_marker_at_all_warns_it_may_be_truncated(tmp_path, capsys)
     assert main([str(path)]) == 0
     out = capsys.readouterr().out
     assert "may be truncated" in out
+
+
+def test_an_empty_step_name_is_a_usage_error(tmp_path, capsys):
+    """A caller building the argument from a variable can pass an empty string, and the report then answered as though a
+    step had been named while showing the job-level failures."""
+    path = tmp_path / "job.log"
+    path.write_text(STEPPED_LOG, encoding="utf-8")
+    assert main([str(path), "--step", ""]) == 2
+    assert "--step needs a step name" in capsys.readouterr().err
