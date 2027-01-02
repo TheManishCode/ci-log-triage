@@ -583,3 +583,16 @@ def test_the_json_keeps_the_whole_line_the_report_cuts(tmp_path, capsys):
     assert main([str(path), "--json"]) == 0
     document = json.loads(capsys.readouterr().out)
     assert document["failures"][0]["context"] == [long_line]
+
+
+def test_a_repeated_long_message_is_cut_too(tmp_path, capsys):
+    """The signature list printed the message whole, so one repeated enormous line flooded the report even after the
+    first failure had been cut."""
+    long_line = "##[error]" + "y" * 4000
+    path = tmp_path / "job.log"
+    path.write_text(f"2026-12-31T02:56:04.0000000Z {long_line}\n2026-12-31T02:56:05.0000000Z {long_line}\n",
+                    encoding="utf-8")
+    assert main([str(path)]) == 0
+    out = capsys.readouterr().out
+    assert "repeated:" in out
+    assert max(len(line) for line in out.splitlines()) < 500
