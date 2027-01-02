@@ -82,6 +82,10 @@ data.
 A log saved from the API is a zip, so a zip is read: one that holds a single log is read as it is, and a run's zip, which
 holds one log per job, needs `--member NAME` so the answer is about the job that was asked for.
 
+`--all` answers for the whole run instead: one line per job, naming each log and what it holds, so "which job failed"
+is one command rather than one per job. It works on a single log too, and with `--fail-on-error` it exits `1` when any
+job in the run failed.
+
 `--json` writes one document, and the same keys every time: `failures`, the unmarked `detail` when there is one,
 `last_line`, `steps`, `runner_summary`, `signatures`, `truncated` when the log carries no exit marker and may have been
 cut short, and `step` when the report was narrowed to one. A caller parsing it never has to guess whether a key is
