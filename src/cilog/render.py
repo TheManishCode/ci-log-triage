@@ -9,6 +9,7 @@ from __future__ import annotations
 import re
 
 from cilog.detail import Detail
+from cilog.parse import shorten
 from cilog.triage import Failure
 
 _BACKTICKS = re.compile(r"`+")
@@ -51,27 +52,30 @@ def markdown(
     if marked:
         first = marked[0]
         lines.append("")
-        lines.append(f"**First failure** (line {first.line_number}): {first.message}")
+        lines.append(f"**First failure** (line {first.line_number}): {shorten(first.message)}")
         if first.context:
-            fence = _fence(list(first.context))
-            lines.extend(["", fence, *first.context, fence])
+            context = [shorten(line) for line in first.context]
+            fence = _fence(context)
+            lines.extend(["", fence, *context, fence])
     elif reason is not None:
         lines.append("")
-        lines.append(f"**First reason** (line {reason.line_number}, not marked): {reason.message}")
+        lines.append(f"**First reason** (line {reason.line_number}, not marked): {shorten(reason.message)}")
         if reason.context:
-            fence = _fence(list(reason.context))
-            lines.extend(["", fence, *reason.context, fence])
+            context = [shorten(line) for line in reason.context]
+            fence = _fence(context)
+            lines.extend(["", fence, *context, fence])
     elif last_line is not None:
         lines.append("")
-        lines.append(f"**Last line before the exit** (line {last_line.line_number}): {last_line.message}")
+        lines.append(f"**Last line before the exit** (line {last_line.line_number}): {shorten(last_line.message)}")
         if last_line.context:
-            fence = _fence(list(last_line.context))
-            lines.extend(["", fence, *last_line.context, fence])
+            context = [shorten(line) for line in last_line.context]
+            fence = _fence(context)
+            lines.extend(["", fence, *context, fence])
     rest = marked[1:max_failures]
     if rest:
         lines.append("")
         lines.append("Also:")
-        lines.extend(f"- line {failure.line_number}: {failure.message}" for failure in rest)
+        lines.extend(f"- line {failure.line_number}: {shorten(failure.message)}" for failure in rest)
     if truncated:
         lines.append("")
         lines.append("_This log carries no exit marker, so it may be truncated and the answer may be incomplete._")

@@ -18,3 +18,10 @@ _ANSI = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
 def clean(line: str) -> str:
     """The line without its timestamp, its ANSI colour and the carriage return a Windows log leaves at the end."""
     return _ANSI.sub("", _TIMESTAMP.sub("", _GH_COLUMNS.sub("", line), count=1)).rstrip("\r")
+
+
+def shorten(line: str, limit: int = 400) -> str:
+    """A log line cut to something a report can hold, with the number of characters left out named."""
+    if limit <= 0 or len(line) <= limit:
+        return line
+    return f"{line[:limit]} ... [{len(line) - limit} more characters]"

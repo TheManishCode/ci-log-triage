@@ -17,7 +17,7 @@ from pathlib import Path
 
 from cilog import __version__
 from cilog.detail import Detail, first_reason, last_line_before_marker
-from cilog.parse import clean
+from cilog.parse import clean, shorten
 from cilog.render import markdown
 from cilog.signatures import counts
 from cilog.summary import Summary, summary
@@ -53,13 +53,13 @@ def _report(
         first = marked[0]
         where = f" in step {first.step!r}" if first.step else ""
         lines.append("")
-        lines.append(f"first (line {first.line_number}){where}: {first.message}")
-        lines.extend(f"    {line}" for line in first.context)
+        lines.append(f"first (line {first.line_number}){where}: {shorten(first.message)}")
+        lines.extend(f"    {shorten(line)}" for line in first.context)
         rest = marked[1:max_failures]
         if rest:
             lines.append("")
             lines.append("also:")
-            lines.extend(f"    line {failure.line_number}: {failure.message}" for failure in rest)
+            lines.extend(f"    line {failure.line_number}: {shorten(failure.message)}" for failure in rest)
     elif tested is not None:
         lines.append("")
         lines.append(
@@ -68,12 +68,12 @@ def _report(
         lines.extend(f"    {name}" for name in tested.failed[:max_failures])
     elif reason is not None:
         lines.append("")
-        lines.append(f"first (line {reason.line_number}, not marked): {reason.message}")
-        lines.extend(f"    {line}" for line in reason.context)
+        lines.append(f"first (line {reason.line_number}, not marked): {shorten(reason.message)}")
+        lines.extend(f"    {shorten(line)}" for line in reason.context)
     elif last_line is not None:
         lines.append("")
-        lines.append(f"last line before the exit (line {last_line.line_number}): {last_line.message}")
-        lines.extend(f"    {line}" for line in last_line.context)
+        lines.append(f"last line before the exit (line {last_line.line_number}): {shorten(last_line.message)}")
+        lines.extend(f"    {shorten(line)}" for line in last_line.context)
     else:
         lines.append("")
         lines.append(
