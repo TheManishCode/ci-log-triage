@@ -657,3 +657,12 @@ def test_all_answers_for_a_plain_log_too(tmp_path, capsys):
     assert main([str(path), "--all"]) == 0
     out = capsys.readouterr().out
     assert out.strip() == f"{path}: 1 failure(s), 1 carrying a message"
+
+
+def test_all_does_not_turn_an_empty_log_into_an_all_clear(tmp_path, capsys):
+    """The one-line answer was printed before the empty check, so a log that failed to fetch answered "no failures" -
+    the false all-clear this command refuses everywhere else."""
+    path = tmp_path / "job.log"
+    path.write_text("", encoding="utf-8")
+    assert main([str(path), "--all"]) == 2
+    assert "is empty" in capsys.readouterr().err
