@@ -220,7 +220,9 @@ def main(argv: list[str] | None = None) -> int:
                         raw = archive.read(args.member)
                     elif args.all:
                         failed = False
-                        for name in members:
+                        # A zip written by a tool that stores folders carries an entry per folder, and reading one gives
+                        # an empty log that would be listed as a job.
+                        for name in [member for member in members if not member.endswith("/")]:
                             member = archive.read(name).decode("utf-8", errors="replace")
                             headline = _headline(member)
                             failed = failed or headline != "no failures"
