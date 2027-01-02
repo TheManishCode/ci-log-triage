@@ -684,3 +684,17 @@ def test_all_does_not_call_a_job_clean_when_its_runner_named_failures(tmp_path, 
     out = capsys.readouterr().out
     assert "no failures" not in out
     assert "named 1 failed test" in out
+
+
+def test_all_skips_a_zip_directory_entry(tmp_path, capsys):
+    """A zip written by a tool that stores folders carries an entry per folder, and reading one gives an empty log: the
+    answer listed a job called "logs/" that holds nothing."""
+    import zipfile
+
+    path = tmp_path / "logs.zip"
+    with zipfile.ZipFile(path, "w") as archive:
+        archive.writestr("logs/", "")
+        archive.writestr("logs/lint.log", "2026-12-31T02:56:05.0000000Z ##[error]the lint step failed\n")
+    assert main([str(path), "--all"]) == 0
+    out = capsys.readouterr().out
+    assert out.splitlines() == ["logs/lint.log: 1 failure(s), 1 carrying a message"]
