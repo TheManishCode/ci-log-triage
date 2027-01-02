@@ -75,8 +75,12 @@ failure, for a script that wants a status it can branch on.
 
 ## Output
 
-The report cuts a line at 400 characters and says how many it left out; `--json` keeps the whole line, because
-cutting it is a choice about reading, not about the data.
+The report cuts a line at 400 characters and says how many it left out; `--line-length N` moves that cut, and `0`
+prints the line whole. `--json` always keeps the whole line, because cutting it is a choice about reading, not about the
+data.
+
+A log saved from the API is a zip, so a zip is read: one that holds a single log is read as it is, and a run's zip, which
+holds one log per job, needs `--member NAME` so the answer is about the job that was asked for.
 
 `--json` writes one document, and the same keys every time: `failures`, the unmarked `detail` when there is one,
 `last_line`, `steps`, `runner_summary`, `signatures`, `truncated` when the log carries no exit marker and may have been
