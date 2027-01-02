@@ -234,6 +234,11 @@ def main(argv: list[str] | None = None) -> int:
                 return 2
         text = raw.decode("utf-8", errors="replace")
 
+    return _answer(text, args)
+
+
+def _answer(text: str, args: argparse.Namespace) -> int:
+    """Report on one log and say what the exit status is."""
     if not text.strip():
         # An empty log means the fetch failed, not that the job passed: reporting no failures would be a false all-clear.
         print(f"ci-log-triage: {args.log} is empty, so there is nothing to read", file=sys.stderr)
