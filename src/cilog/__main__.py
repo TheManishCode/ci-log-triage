@@ -8,8 +8,10 @@ from __future__ import annotations
 
 import argparse
 import gzip
+import io
 import json
 import sys
+import zipfile
 from collections import Counter
 from pathlib import Path
 
@@ -184,6 +186,21 @@ def main(argv: list[str] | None = None) -> int:
         except OSError as error:
             print(f"ci-log-triage: cannot read {args.log}: {error.strerror or error}", file=sys.stderr)
             return 2
+        if raw[:2] == b"PK":
+            # GitHub serves a job's log as a zip, so the file a caller saves from the API is a zip, not a log.
+            try:
+                with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+                    members = archive.namelist()
+                    if len(members) != 1:
+                        print(
+                            f"ci-log-triage: {args.log} holds {len(members)} logs, so name the one to read",
+                            file=sys.stderr,
+                        )
+                        return 2
+                    raw = archive.read(members[0])
+            except (zipfile.BadZipFile, OSError) as error:
+                print(f"ci-log-triage: cannot unzip {args.log}: {error}", file=sys.stderr)
+                return 2
         if raw[:2] == b"\x1f\x8b":
             # A log kept for later is usually kept compressed; reading it here is a step this tool can take itself.
             try:
