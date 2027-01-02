@@ -227,6 +227,11 @@ def main(argv: list[str] | None = None) -> int:
                             for name in members
                             if not name.endswith("/")
                         ]
+                        if not logs:
+                            # An empty answer with status 0 reads as a run with no failures, which is the one thing
+                            # this command must never say by accident.
+                            print(f"ci-log-triage: {args.log} holds no log to read", file=sys.stderr)
+                            return 2
                         return _answer_for_run(logs, args)
                     elif len(members) != 1:
                         # A run's zip holds one log per job, and reading the first would answer about another job.
