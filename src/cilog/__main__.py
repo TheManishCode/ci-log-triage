@@ -149,6 +149,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--max", type=int, default=3, help="how many failures to list (default 3)")
     parser.add_argument("--step", help="only report the failures that came from this step")
     parser.add_argument("--member", help="which log to read from a zip that holds more than one")
+    parser.add_argument("--all", action="store_true", help="report every log a zip holds, one line each")
     parser.add_argument(
         "--line-length",
         type=int,
@@ -168,6 +169,13 @@ def main(argv: list[str] | None = None) -> int:
         # A caller building the argument from a variable can pass an empty string, and the report would answer as though
         # a step had been named while showing the job-level failures.
         print("ci-log-triage: --step needs a step name", file=sys.stderr)
+        return 2
+    if args.all and (args.json or args.markdown):
+        # A one-line verdict per job has one shape; a JSON document for a run of jobs is a different answer, and
+        # inventing it here would fix a shape nobody has asked for yet.
+        print(
+            "ci-log-triage: --all prints one line per job, so it takes neither --json nor --markdown", file=sys.stderr
+        )
         return 2
     if args.json and args.markdown:
         # Each one replaces the report, so honouring both silently would drop one request and answer as if it had not
@@ -210,6 +218,11 @@ def main(argv: list[str] | None = None) -> int:
                             )
                             return 2
                         raw = archive.read(args.member)
+                    elif args.all:
+                        for name in members:
+                            member = archive.read(name).decode("utf-8", errors="replace")
+                            print(f"{name}: {_headline(member)}")
+                        return 0
                     elif len(members) != 1:
                         # A run's zip holds one log per job, and reading the first would answer about another job.
                         shown = ", ".join(members[:5])
@@ -235,6 +248,15 @@ def main(argv: list[str] | None = None) -> int:
         text = raw.decode("utf-8", errors="replace")
 
     return _answer(text, args)
+
+
+def _headline(text: str) -> str:
+    """One line saying what a log holds, for a report over every log a zip carries."""
+    found = failures(text.splitlines(), context=0)
+    if not found:
+        return "no failures"
+    marked = [failure for failure in found if not failure.generic]
+    return f"{len(found)} failure(s), {len(marked)} carrying a message"
 
 
 def _answer(text: str, args: argparse.Namespace) -> int:
