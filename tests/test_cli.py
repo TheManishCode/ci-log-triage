@@ -597,3 +597,17 @@ def test_a_repeated_long_message_is_cut_too(tmp_path, capsys):
     out = capsys.readouterr().out
     assert "repeated:" in out
     assert max(len(line) for line in out.splitlines()) < 500
+
+
+def test_the_line_length_is_the_callers_choice(tmp_path, capsys):
+    """400 characters is a default, not a rule: a caller reading a log where the interesting part is past 400 needs to
+    widen it, and one pasting into a narrow comment needs to narrow it."""
+    long_line = "E   assert " + "z" * 200
+    path = tmp_path / "job.log"
+    path.write_text(f"2026-12-31T02:56:04.0000000Z {long_line}\n2026-12-31T02:56:05.0000000Z ##[error]the build failed\n",
+                    encoding="utf-8")
+    assert main([str(path), "--line-length", "0"]) == 0
+    assert long_line in capsys.readouterr().out
+
+    assert main([str(path), "--line-length", "40"]) == 0
+    assert max(len(line) for line in capsys.readouterr().out.splitlines()) < 90
