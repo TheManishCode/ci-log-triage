@@ -265,15 +265,15 @@ def _headline(text: str) -> str:
 
 def _answer(text: str, args: argparse.Namespace) -> int:
     """Report on one log and say what the exit status is."""
+    if not text.strip():
+        # An empty log means the fetch failed, not that the job passed: reporting no failures would be a false all-clear.
+        print(f"ci-log-triage: {args.log} is empty, so there is nothing to read", file=sys.stderr)
+        return 2
     if args.all:
         # One shape of answer whatever was passed: a caller looping over saved logs should not have to tell a zip from
         # a single log to read the output.
         print(f"{args.log}: {_headline(text)}")
         return 0
-    if not text.strip():
-        # An empty log means the fetch failed, not that the job passed: reporting no failures would be a false all-clear.
-        print(f"ci-log-triage: {args.log} is empty, so there is nothing to read", file=sys.stderr)
-        return 2
     truncated = not any(clean(line).startswith(ERROR_MARKER) for line in text.splitlines())
 
     found = failures(text.splitlines(), context=max(0, args.context))
