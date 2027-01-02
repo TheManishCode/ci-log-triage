@@ -535,3 +535,22 @@ def test_a_job_log_saved_as_a_zip_is_read(tmp_path, capsys):
         archive.writestr("job.log", "2026-12-31T02:56:05.0000000Z ##[error]the real reason\n")
     assert main([str(path)]) == 0
     assert "the real reason" in capsys.readouterr().out
+
+
+def test_a_zip_of_several_logs_needs_the_one_to_read_named(tmp_path, capsys):
+    """A run's logs zip holds one log per job, and reading the first would answer about a job the caller did not ask
+    about."""
+    import zipfile
+
+    path = tmp_path / "logs.zip"
+    with zipfile.ZipFile(path, "w") as archive:
+        archive.writestr("lint.log", "2026-12-31T02:56:05.0000000Z ##[error]the lint step failed\n")
+        archive.writestr("test.log", "2026-12-31T02:56:05.0000000Z ##[error]the test step failed\n")
+
+    assert main([str(path)]) == 2
+    assert "lint.log" in capsys.readouterr().err
+
+    assert main([str(path), "--member", "test.log"]) == 0
+    out = capsys.readouterr().out
+    assert "the test step failed" in out
+    assert "the lint step failed" not in out
