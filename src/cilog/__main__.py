@@ -219,10 +219,14 @@ def main(argv: list[str] | None = None) -> int:
                             return 2
                         raw = archive.read(args.member)
                     elif args.all:
+                        failed = False
                         for name in members:
                             member = archive.read(name).decode("utf-8", errors="replace")
-                            print(f"{name}: {_headline(member)}")
-                        return 0
+                            headline = _headline(member)
+                            failed = failed or headline != "no failures"
+                            print(f"{name}: {headline}")
+                        # A script branching on "did this run fail" needs the run's answer, not the last job's.
+                        return 1 if args.fail_on_error and failed else 0
                     elif len(members) != 1:
                         # A run's zip holds one log per job, and reading the first would answer about another job.
                         shown = ", ".join(members[:5])
