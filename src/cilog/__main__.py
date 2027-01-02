@@ -309,9 +309,8 @@ def _answer(text: str, args: argparse.Namespace) -> int:
         return 2
     if args.all:
         # One shape of answer whatever was passed: a caller looping over saved logs should not have to tell a zip from
-        # a single log to read the output.
-        print(f"{args.log}: {_headline(text)}")
-        return 0
+        # a single log, in the text or in the document.
+        return _answer_for_run([(str(args.log), text)], args)
     truncated = not any(clean(line).startswith(ERROR_MARKER) for line in text.splitlines())
 
     found = failures(text.splitlines(), context=max(0, args.context))
