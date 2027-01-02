@@ -713,3 +713,15 @@ def test_all_answers_json_with_one_document(tmp_path, capsys):
     assert [log["member"] for log in document["logs"]] == ["lint.log", "test.log"]
     assert document["logs"][0]["failures"][0]["message"] == "the lint step failed"
     assert document["logs"][1]["failures"] == []
+
+
+def test_all_and_step_together_is_a_usage_error(tmp_path, capsys):
+    """A step name belongs to one job: the same name means different things in different jobs, so filtering a whole run
+    by it answers about a step that may exist in one log and not another."""
+    import zipfile
+
+    path = tmp_path / "logs.zip"
+    with zipfile.ZipFile(path, "w") as archive:
+        archive.writestr("lint.log", "2026-12-31T02:56:05.0000000Z ##[error]the lint step failed\n")
+    assert main([str(path), "--all", "--step", "Run pytest"]) == 2
+    assert "--step" in capsys.readouterr().err
