@@ -152,6 +152,11 @@ def main(argv: list[str] | None = None) -> int:
         help="exit 1 when the log carries a failure, for a script that branches on the answer",
     )
     args = parser.parse_args(argv)
+    if args.step is not None and not args.step.strip():
+        # A caller building the argument from a variable can pass an empty string, and the report would answer as though
+        # a step had been named while showing the job-level failures.
+        print("ci-log-triage: --step needs a step name", file=sys.stderr)
+        return 2
     if args.json and args.markdown:
         # Each one replaces the report, so honouring both silently would drop one request and answer as if it had not
         # been made.
