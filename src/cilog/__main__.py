@@ -35,6 +35,7 @@ def _report(
     last_line: Detail | None = None,
     truncated: bool = False,
     step: str = "",
+    line_length: int = 400,
 ) -> str:
     marked = [failure for failure in found if not failure.generic]
     if not found and reason is None and tested is None:
@@ -53,13 +54,13 @@ def _report(
         first = marked[0]
         where = f" in step {first.step!r}" if first.step else ""
         lines.append("")
-        lines.append(f"first (line {first.line_number}){where}: {shorten(first.message)}")
-        lines.extend(f"    {shorten(line)}" for line in first.context)
+        lines.append(f"first (line {first.line_number}){where}: {shorten(first.message, line_length)}")
+        lines.extend(f"    {shorten(line, line_length)}" for line in first.context)
         rest = marked[1:max_failures]
         if rest:
             lines.append("")
             lines.append("also:")
-            lines.extend(f"    line {failure.line_number}: {shorten(failure.message)}" for failure in rest)
+            lines.extend(f"    line {failure.line_number}: {shorten(failure.message, line_length)}" for failure in rest)
     elif tested is not None:
         lines.append("")
         lines.append(
@@ -68,12 +69,14 @@ def _report(
         lines.extend(f"    {name}" for name in tested.failed[:max_failures])
     elif reason is not None:
         lines.append("")
-        lines.append(f"first (line {reason.line_number}, not marked): {shorten(reason.message)}")
-        lines.extend(f"    {shorten(line)}" for line in reason.context)
+        lines.append(f"first (line {reason.line_number}, not marked): {shorten(reason.message, line_length)}")
+        lines.extend(f"    {shorten(line, line_length)}" for line in reason.context)
     elif last_line is not None:
         lines.append("")
-        lines.append(f"last line before the exit (line {last_line.line_number}): {shorten(last_line.message)}")
-        lines.extend(f"    {shorten(line)}" for line in last_line.context)
+        lines.append(
+            f"last line before the exit (line {last_line.line_number}): {shorten(last_line.message, line_length)}"
+        )
+        lines.extend(f"    {shorten(line, line_length)}" for line in last_line.context)
     else:
         lines.append("")
         lines.append(
@@ -89,7 +92,7 @@ def _report(
     if repeat:
         lines.append("")
         lines.append("repeated:")
-        lines.extend(f"    {count} x {shorten(name)}" for name, count in repeat)
+        lines.extend(f"    {count} x {shorten(name, line_length)}" for name, count in repeat)
     return "\n".join(lines)
 
 
@@ -146,6 +149,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--max", type=int, default=3, help="how many failures to list (default 3)")
     parser.add_argument("--step", help="only report the failures that came from this step")
     parser.add_argument("--member", help="which log to read from a zip that holds more than one")
+    parser.add_argument(
+        "--line-length",
+        type=int,
+        default=400,
+        help="cut a printed log line at this many characters, 0 for no cut (default 400)",
+    )
     parser.add_argument("--version", action="version", version=f"ci-log-triage {__version__}")
     parser.add_argument("--json", action="store_true", help="write one JSON document instead of the report")
     parser.add_argument("--markdown", action="store_true", help="write the report as Markdown, for a pull request")
@@ -278,10 +287,35 @@ def main(argv: list[str] | None = None) -> int:
         return 1 if args.fail_on_error and (found or reason is not None or tested is not None) else 0
     if args.markdown:
         steps = Counter(failure.step for failure in found if failure.step and not failure.generic).most_common()
-        print(markdown(found, repeat, steps, reason, tested, last_line, max(0, args.max), truncated, args.step or ""))
+        print(
+            markdown(
+                found,
+                repeat,
+                steps,
+                reason,
+                tested,
+                last_line,
+                max(0, args.max),
+                truncated,
+                args.step or "",
+                max(0, args.line_length),
+            )
+        )
         return 1 if args.fail_on_error and (found or reason is not None or tested is not None) else 0
     # `--max 0` means no failure listed beyond the headline, the way `--signatures 0` means no signature.
-    print(_report(found, repeat, reason, max(0, args.max), tested, last_line, truncated, args.step or ""))
+    print(
+        _report(
+            found,
+            repeat,
+            reason,
+            max(0, args.max),
+            tested,
+            last_line,
+            truncated,
+            args.step or "",
+            max(0, args.line_length),
+        )
+    )
     if args.fail_on_error and (found or reason is not None or tested is not None):
         return 1
     return 0

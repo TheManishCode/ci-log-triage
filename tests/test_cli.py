@@ -604,8 +604,10 @@ def test_the_line_length_is_the_callers_choice(tmp_path, capsys):
     widen it, and one pasting into a narrow comment needs to narrow it."""
     long_line = "E   assert " + "z" * 200
     path = tmp_path / "job.log"
-    path.write_text(f"2026-12-31T02:56:04.0000000Z {long_line}\n2026-12-31T02:56:05.0000000Z ##[error]the build failed\n",
-                    encoding="utf-8")
+    path.write_text(
+        f"2026-12-31T02:56:04.0000000Z {long_line}\n2026-12-31T02:56:05.0000000Z ##[error]the build failed\n",
+        encoding="utf-8",
+    )
     assert main([str(path), "--line-length", "0"]) == 0
     assert long_line in capsys.readouterr().out
 

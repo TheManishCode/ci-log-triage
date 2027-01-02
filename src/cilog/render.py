@@ -31,6 +31,7 @@ def markdown(
     max_failures: int = 3,
     truncated: bool = False,
     step: str = "",
+    line_length: int = 400,
 ) -> str:
     """The report as a Markdown document."""
     marked = [failure for failure in found if not failure.generic]
@@ -52,35 +53,39 @@ def markdown(
     if marked:
         first = marked[0]
         lines.append("")
-        lines.append(f"**First failure** (line {first.line_number}): {shorten(first.message)}")
+        lines.append(f"**First failure** (line {first.line_number}): {shorten(first.message, line_length)}")
         if first.context:
-            context = [shorten(line) for line in first.context]
+            context = [shorten(line, line_length) for line in first.context]
             fence = _fence(context)
             lines.extend(["", fence, *context, fence])
     elif reason is not None:
         lines.append("")
-        lines.append(f"**First reason** (line {reason.line_number}, not marked): {shorten(reason.message)}")
+        lines.append(
+            f"**First reason** (line {reason.line_number}, not marked): {shorten(reason.message, line_length)}"
+        )
         if reason.context:
-            context = [shorten(line) for line in reason.context]
+            context = [shorten(line, line_length) for line in reason.context]
             fence = _fence(context)
             lines.extend(["", fence, *context, fence])
     elif last_line is not None:
         lines.append("")
-        lines.append(f"**Last line before the exit** (line {last_line.line_number}): {shorten(last_line.message)}")
+        lines.append(
+            f"**Last line before the exit** (line {last_line.line_number}): {shorten(last_line.message, line_length)}"
+        )
         if last_line.context:
-            context = [shorten(line) for line in last_line.context]
+            context = [shorten(line, line_length) for line in last_line.context]
             fence = _fence(context)
             lines.extend(["", fence, *context, fence])
     rest = marked[1:max_failures]
     if rest:
         lines.append("")
         lines.append("Also:")
-        lines.extend(f"- line {failure.line_number}: {shorten(failure.message)}" for failure in rest)
+        lines.extend(f"- line {failure.line_number}: {shorten(failure.message, line_length)}" for failure in rest)
     if truncated:
         lines.append("")
         lines.append("_This log carries no exit marker, so it may be truncated and the answer may be incomplete._")
     if repeat:
         lines.append("")
         lines.append("Repeated:")
-        lines.extend(f"- {count} x `{shorten(name)}`" for name, count in repeat)
+        lines.extend(f"- {count} x `{shorten(name, line_length)}`" for name, count in repeat)
     return "\n".join(lines)
