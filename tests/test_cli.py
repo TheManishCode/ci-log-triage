@@ -569,3 +569,17 @@ def test_a_very_long_line_does_not_flood_the_report(tmp_path, capsys):
     out = capsys.readouterr().out
     assert max(len(line) for line in out.splitlines()) < 500
     assert "more characters" in out
+
+
+def test_the_json_keeps_the_whole_line_the_report_cuts(tmp_path, capsys):
+    """Cutting a line is a display choice; a machine reading the document wants the text the log held, so the two
+    answers differ on purpose."""
+    long_line = "E   assert " + "x" * 4000
+    path = tmp_path / "job.log"
+    path.write_text(
+        f"2026-12-31T02:56:04.0000000Z {long_line}\n2026-12-31T02:56:05.0000000Z ##[error]the build failed\n",
+        encoding="utf-8",
+    )
+    assert main([str(path), "--json"]) == 0
+    document = json.loads(capsys.readouterr().out)
+    assert document["failures"][0]["context"] == [long_line]
