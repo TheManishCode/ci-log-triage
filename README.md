@@ -84,7 +84,8 @@ holds one log per job, needs `--member NAME` so the answer is about the job that
 
 `--all` answers for the whole run instead: one line per job, naming each log and what it holds, so "which job failed"
 is one command rather than one per job. It works on a single log too, and with `--fail-on-error` it exits `1` when any
-job in the run failed.
+job in the run failed. With `--json` it answers as one document holding a `logs` array, one object per job in the same
+shape the single-log document has.
 
 `--json` writes one document, and the same keys every time: `failures`, the unmarked `detail` when there is one,
 `last_line`, `steps`, `runner_summary`, `signatures`, `truncated` when the log carries no exit marker and may have been
