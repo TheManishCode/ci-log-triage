@@ -170,12 +170,9 @@ def main(argv: list[str] | None = None) -> int:
         # a step had been named while showing the job-level failures.
         print("ci-log-triage: --step needs a step name", file=sys.stderr)
         return 2
-    if args.all and (args.json or args.markdown):
-        # A one-line verdict per job has one shape; a JSON document for a run of jobs is a different answer, and
-        # inventing it here would fix a shape nobody has asked for yet.
-        print(
-            "ci-log-triage: --all prints one line per job, so it takes neither --json nor --markdown", file=sys.stderr
-        )
+    if args.all and args.markdown:
+        # The Markdown report is written for one failure and its context, which a table of jobs is not.
+        print("ci-log-triage: --all answers as text or as JSON, not as Markdown", file=sys.stderr)
         return 2
     if args.json and args.markdown:
         # Each one replaces the report, so honouring both silently would drop one request and answer as if it had not
@@ -219,16 +216,14 @@ def main(argv: list[str] | None = None) -> int:
                             return 2
                         raw = archive.read(args.member)
                     elif args.all:
-                        failed = False
                         # A zip written by a tool that stores folders carries an entry per folder, and reading one gives
                         # an empty log that would be listed as a job.
-                        for name in [member for member in members if not member.endswith("/")]:
-                            member = archive.read(name).decode("utf-8", errors="replace")
-                            headline = _headline(member)
-                            failed = failed or headline != "no failures"
-                            print(f"{name}: {headline}")
-                        # A script branching on "did this run fail" needs the run's answer, not the last job's.
-                        return 1 if args.fail_on_error and failed else 0
+                        logs = [
+                            (name, archive.read(name).decode("utf-8", errors="replace"))
+                            for name in members
+                            if not name.endswith("/")
+                        ]
+                        return _answer_for_run(logs, args)
                     elif len(members) != 1:
                         # A run's zip holds one log per job, and reading the first would answer about another job.
                         shown = ", ".join(members[:5])
@@ -272,6 +267,34 @@ def _headline(text: str) -> str:
         return "no failures"
     marked = [failure for failure in found if not failure.generic]
     return f"{len(found)} failure(s), {len(marked)} carrying a message"
+
+
+def _answer_for_run(logs: list[tuple[str, str]], args: argparse.Namespace) -> int:
+    """Report on every log a run holds: one line each as text, or one document under --json."""
+    failed = False
+    documents: list[dict[str, object]] = []
+    for name, text in logs:
+        lines = text.splitlines()
+        headline = _headline(text)
+        failed = failed or headline != "no failures"
+        if not args.json:
+            print(f"{name}: {headline}")
+            continue
+        found = failures(lines, context=max(0, args.context))
+        document = _document(
+            found,
+            first_reason(lines, context=max(0, args.context)),
+            last_line_before_marker(lines, context=max(0, args.context)),
+            summary(lines),
+            counts(failure.message for failure in found if not failure.generic)[: max(0, args.signatures)],
+            not any(clean(line).startswith(ERROR_MARKER) for line in lines),
+            args.step or "",
+        )
+        documents.append({"member": name, **document})
+    if args.json:
+        print(json.dumps({"logs": documents}, indent=2))
+    # A script branching on "did this run fail" needs the run's answer, not the last job's.
+    return 1 if args.fail_on_error and failed else 0
 
 
 def _answer(text: str, args: argparse.Namespace) -> int:
