@@ -82,5 +82,5 @@ def markdown(
     if repeat:
         lines.append("")
         lines.append("Repeated:")
-        lines.extend(f"- {count} x `{name}`" for name, count in repeat)
+        lines.extend(f"- {count} x `{shorten(name)}`" for name, count in repeat)
     return "\n".join(lines)

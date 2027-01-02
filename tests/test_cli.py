@@ -590,8 +590,9 @@ def test_a_repeated_long_message_is_cut_too(tmp_path, capsys):
     first failure had been cut."""
     long_line = "##[error]" + "y" * 4000
     path = tmp_path / "job.log"
-    path.write_text(f"2026-12-31T02:56:04.0000000Z {long_line}\n2026-12-31T02:56:05.0000000Z {long_line}\n",
-                    encoding="utf-8")
+    path.write_text(
+        f"2026-12-31T02:56:04.0000000Z {long_line}\n2026-12-31T02:56:05.0000000Z {long_line}\n", encoding="utf-8"
+    )
     assert main([str(path)]) == 0
     out = capsys.readouterr().out
     assert "repeated:" in out

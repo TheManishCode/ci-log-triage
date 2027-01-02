@@ -89,7 +89,7 @@ def _report(
     if repeat:
         lines.append("")
         lines.append("repeated:")
-        lines.extend(f"    {count} x {name}" for name, count in repeat)
+        lines.extend(f"    {count} x {shorten(name)}" for name, count in repeat)
     return "\n".join(lines)
 
 
